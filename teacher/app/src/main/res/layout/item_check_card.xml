@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ✅ 준비 체크 모드 카드 (2026-09-14) — 수업 전: ①학생 등록(이름) ②음성 확인(학생 본인 탭)
+     ③학생 화면 진입. 탭하면 기존 카드와 동일하게 상세 드릴다운 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cardCheckRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvCheckGroupName"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="1모둠"
+            android:textColor="#1D3557"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvCheckOverall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="⬜ 준비 전"
+            android:textColor="#9E9E9E"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvCheckEnroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="10dp"
+        android:text="① 학생 등록 ⬜"
+        android:textColor="#33475B"
+        android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/tvCheckVerify"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="6dp"
+        android:text="② 음성 확인 ⬜"
+        android:textColor="#33475B"
+        android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/tvCheckScreen"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="6dp"
+        android:text="③ 학생 화면 이동 ⬜"
+        android:textColor="#33475B"
+        android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/tvCheckShizuku"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="6dp"
+        android:text="④ Shizuku(adb 권한) —"
+        android:textColor="#33475B"
+        android:textSize="16sp" />
+</LinearLayout>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.OndeviceAITeacher" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="android:statusBarColor">#EAF2F7</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#EAF2F7"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <!-- 1. 상단 요약 바 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_card"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="12dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1.4"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/tvDetailTitleRow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvDetailTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="◀ 1모둠 상세"
+                        android:textColor="#1D3557"
+                        android:textSize="21sp"
+                        android:textStyle="bold" />
+
+                    <!-- 🔊 학생기 음량 (2026-10-13) — 타이틀 줄 여백 사용: 아래 칩 줄 폭·헤더 높이 무변 -->
+                    <TextView android:id="@+id/btnVolume" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:background="@drawable/bg_chip" android:paddingHorizontal="10dp" android:paddingVertical="4dp" android:text="🔊 음량" android:textColor="#2E7D32" android:textSize="13sp" android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- 🕘 세션 이력(개입/요약/대화/최종요약) + 🎛 모둠별 AI 기능 개별 on/off (2026-09-04 학생앱에서 이관) -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:orientation="horizontal">
+
+                    <TextView android:id="@+id/btnHistory" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/bg_chip" android:paddingHorizontal="10dp" android:paddingVertical="4dp" android:text="🕘 이력" android:textColor="#1E88E5" android:textSize="13sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/btnFuncToggle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:background="@drawable/bg_chip" android:paddingHorizontal="10dp" android:paddingVertical="4dp" android:text="🎛 AI 기능" android:textColor="#7C6BD6" android:textSize="13sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/btnSlmModel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:background="@drawable/bg_chip" android:paddingHorizontal="10dp" android:paddingVertical="4dp" android:text="🧠 sLM" android:textColor="#7C6BD6" android:textSize="13sp" android:textStyle="bold" />
+                    <!-- ✋ 교사 직접 개입 기록 (2026-10-06) — 종류 탭 한 번으로 시각·종류 기록 (전송 없음) -->
+                    <TextView android:id="@+id/btnTeacherIv" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:background="@drawable/bg_chip" android:paddingHorizontal="10dp" android:paddingVertical="4dp" android:text="✋ 직접 개입" android:textColor="#C62828" android:textSize="13sp" android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight=".8" android:gravity="center" android:orientation="vertical">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="현재 단계" android:textColor="#8AA0B4" android:textSize="15sp" />
+                <TextView android:id="@+id/tvDetailStage" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" android:textColor="#111827" android:textSize="20sp" android:textStyle="bold" />
+                <!-- ⏪ 이전 단계 되돌리기 (2026-08-25) — 해당 모둠 학생기 단계 후퇴 + 단계 안내 재발화 -->
+                <TextView android:id="@+id/btnStageBack" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:background="@drawable/bg_chip" android:paddingHorizontal="10dp" android:paddingVertical="4dp" android:text="⏪ 이전 단계" android:textColor="#1E88E5" android:textSize="13sp" android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight=".8" android:gravity="center" android:orientation="vertical">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="현재 단계 남은 시간" android:textColor="#8AA0B4" android:textSize="15sp" />
+                <TextView android:id="@+id/tvStageTiming" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0:00" android:textColor="#1E88E5" android:textSize="21sp" android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight=".7" android:gravity="center" android:orientation="vertical">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="전체 시간" android:textColor="#8AA0B4" android:textSize="15sp" />
+                <TextView android:id="@+id/tvDetailTime" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0:00" android:textColor="#1D3557" android:textSize="20sp" android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="현재 상태" android:textColor="#8AA0B4" android:textSize="15sp" />
+                <TextView android:id="@+id/tvDetailStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="안정" android:textColor="#2E7D32" android:textSize="20sp" android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="AI 개입" android:textColor="#8AA0B4" android:textSize="15sp" />
+                <TextView android:id="@+id/tvDetailAiCnt" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0회" android:textColor="#7C6BD6" android:textSize="20sp" android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 2. 참여 균형 + 주제 분석 — 좌: 반원 게이지(+워드클라우드) / 우: 구성원별 도넛 2×2.
+             행 높이 400dp 고정: 카드를 아래로 늘리고 게이지·도넛이 공간을 채워 확대. 두 카드 50:50 = 아래 행과 세로 경계 일치 -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="400dp" android:layout_marginTop="8dp" android:baselineAligned="false" android:orientation="horizontal">
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/bg_card" android:orientation="vertical" android:padding="12dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                    <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="👥 참여 균형" android:textColor="#1D3557" android:textSize="19sp" android:textStyle="bold" />
+                    <!-- 발화비율 데이터 토글: 최근 창(독점개입 창) ↔ 누적 전체 (2026-08-26) -->
+                    <TextView android:id="@+id/btnTalkMode" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/bg_chip" android:paddingHorizontal="10dp" android:paddingVertical="4dp" android:text="📊 최근 120초" android:textColor="#1E88E5" android:textSize="14sp" android:textStyle="bold" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:baselineAligned="false" android:orientation="horizontal">
+                    <!-- 반원 게이지: 세로 정중앙 -->
+                    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                        <com.example.ondeviceai_teacher_v2.SemiCircleGaugeView android:id="@+id/gaugeBalance" android:layout_width="280dp" android:layout_height="138dp" />
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginStart="8dp" android:layout_weight="1" android:orientation="vertical">
+                        <TextView android:id="@+id/tvSpeakerShareLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="구성원별 발언 비율" android:textColor="#8AA0B4" android:textSize="16sp" />
+                        <LinearLayout android:id="@+id/gridSpeakers" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginStart="8dp" android:layout_weight="1" android:background="@drawable/bg_card" android:orientation="vertical" android:padding="12dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🎯 주제 및 내용 분석" android:textColor="#1D3557" android:textSize="19sp" android:textStyle="bold" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:baselineAligned="false" android:orientation="horizontal">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
+                        <com.example.ondeviceai_teacher_v2.SemiCircleGaugeView android:id="@+id/gaugeTopic" android:layout_width="250dp" android:layout_height="122dp" android:layout_gravity="center_horizontal" android:layout_marginTop="6dp" />
+                        <!-- 주제 상태 칩 + 수동 개입 버튼 (2026-08-17: 누르면 해당 모둠 학생 태블릿에서 주제관리 멘트 발화) -->
+                        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:layout_marginTop="6dp" android:gravity="center_vertical" android:orientation="horizontal">
+                            <TextView android:id="@+id/tvTopicDrift" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/bg_chip" android:paddingHorizontal="12dp" android:paddingVertical="5dp" android:text="주제 유지" android:textColor="#2E7D32" android:textSize="15sp" android:textStyle="bold" />
+                            <TextView android:id="@+id/btnTopicIv" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:background="@drawable/bg_chip" android:paddingHorizontal="12dp" android:paddingVertical="5dp" android:text="📢 주제 개입" android:textColor="#C62828" android:textSize="15sp" android:textStyle="bold" />
+                        </LinearLayout>
+                        <!-- 워드클라우드: 라벨+연한 배경으로 영역 분리 (인지부하 완화 — 단어 7개·상위 3개만 강조는 뷰에서 처리) -->
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="💬 대화 키워드" android:textColor="#8AA0B4" android:textSize="13sp" />
+                        <com.example.ondeviceai_teacher_v2.WordCloudView android:id="@+id/wordCloud" android:layout_width="match_parent" android:layout_height="0dp" android:layout_marginTop="4dp" android:layout_weight="1" android:background="@drawable/bg_cloud" android:padding="10dp" />
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginStart="8dp" android:layout_weight="1" android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingTop="4dp" android:text="구성원별 주제 적합 발화비율" android:textColor="#8AA0B4" android:textSize="16sp" />
+                        <LinearLayout android:id="@+id/gridTopicSpeakers" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 3. 상호작용 경보 + AI 개입 분석 -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:baselineAligned="false" android:orientation="horizontal">
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/bg_card" android:orientation="vertical" android:padding="12dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="⚠️ 상호작용 경보" android:textColor="#1D3557" android:textSize="17sp" android:textStyle="bold" />
+                <!-- 상호작용 셀: 침묵 감지(회) · 발화 활성화 비율(도넛) · 중첩 발화(회). 소외학생·참여불균형 칩은 제외(교수 피드백). -->
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:paddingTop="12dp" android:paddingBottom="8dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical"><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="⏸️ 침묵 감지" android:textColor="#5B7083" android:textSize="15sp" /><TextView android:id="@+id/tvSilenceAlerts" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0회" android:textColor="#C62828" android:textSize="30sp" android:textStyle="bold" /><TextView android:id="@+id/tvSilenceNow" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="현재 0초" android:textColor="#8AA0B4" android:textSize="13sp" /></LinearLayout>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical"><com.example.ondeviceai_teacher_v2.DonutChartView android:id="@+id/donutActivity" android:layout_width="98dp" android:layout_height="98dp" /></LinearLayout>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical"><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🗣️ 중첩 발화" android:textColor="#5B7083" android:textSize="15sp" /><TextView android:id="@+id/tvOverlapCnt" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0회" android:textColor="#E09112" android:textSize="30sp" android:textStyle="bold" /></LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginStart="8dp" android:layout_weight="1" android:background="@drawable/bg_card" android:orientation="vertical" android:padding="12dp">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="✨ AI 개입 분석" android:textColor="#7C6BD6" android:textSize="19sp" android:textStyle="bold" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingTop="5dp">
+                    <!-- 이력·변화 각각 고정 높이 + 내부 스크롤 (누적돼도 카드가 안 늘어남) -->
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical"><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="AI 개입 이력" android:textColor="#5B7083" android:textSize="16sp" /><ScrollView android:layout_width="match_parent" android:layout_height="150dp"><LinearLayout android:id="@+id/panelInterventions" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" /></ScrollView></LinearLayout>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:orientation="vertical"><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="개입 후 변화" android:textColor="#5B7083" android:textSize="16sp" /><ScrollView android:layout_width="match_parent" android:layout_height="150dp"><LinearLayout android:id="@+id/panelIvEffects" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" /></ScrollView></LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 4. STT 로그 (좌) + sLM 최근 3분 요약·키워드 추천 (우) -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/bg_card" android:baselineAligned="false" android:orientation="horizontal" android:padding="12dp">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.4" android:orientation="vertical">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="💬 STT 대화 로그" android:textColor="#1D3557" android:textSize="17sp" android:textStyle="bold" />
+                <LinearLayout android:id="@+id/panelSttLog" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight=".6" android:orientation="vertical">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🧠 최근 1분 요약" android:textColor="#1D3557" android:textSize="17sp" android:textStyle="bold" />
+                <!-- 추천 키워드 패널 제거 (2026-08-17 사용자) — rec 수신·누적은 유지, 표시만 제외 -->
+                <TextView android:id="@+id/tvSlmSummary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:background="@drawable/bg_cloud" android:padding="10dp" android:text="요약 수집 중…" android:textColor="#33475B" android:textSize="15sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

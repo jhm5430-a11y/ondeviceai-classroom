@@ -1,0 +1,358 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 메인화면 전체 스크롤 (2026-09-29 사용자) — 버튼 행이 늘어 작은 화면에서 하단 잘림.
+     이벤트 로그는 weight 채움 → 고정 높이로 전환 (스크롤 루트에선 weight가 0으로 붕괴) -->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+<LinearLayout
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="8dp">
+
+        <TextView
+            android:id="@+id/tvStatus"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="모델 로딩 중..."
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <!-- 테스트용 버튼(등록/대본 = testaudio 녹음 재생)은 학생 배포판에서 제거(2026-09-15):
+             학생이 녹음 재생을 보고 경계하는 문제. 무인 테스트는 autoRun 인텐트 경로로 대체
+             (runTestEnroll/runTestPlayback 함수는 유지). 백업: backups_260915 -->
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingBottom="8dp">
+
+        <TextView
+            android:id="@+id/tvVolume"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="RMS: 0.0000"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/tvSpeaking"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="⚪ 조용"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvEnrolled"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="등록 명단: 없음"
+        android:textSize="14sp"
+        android:paddingBottom="8dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingBottom="8dp">
+
+        <Button
+            android:id="@+id/btnEnroll1"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="학생1" />
+
+        <Button
+            android:id="@+id/btnEnroll2"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="학생2" />
+
+        <Button
+            android:id="@+id/btnEnroll3"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="학생3" />
+
+        <Button
+            android:id="@+id/btnEnroll4"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="학생4" />
+    </LinearLayout>
+
+    <!-- 🔊 등록 목소리 미리듣기 (2026-09-28) — 위 등록 버튼과 슬롯 연동.
+         아이가 눌러 자기 등록 음성(5초 원음)을 직접 들어 확인. 세션 중엔 재생 안 됨(마이크 재유입 방지) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingBottom="8dp">
+
+        <Button
+            android:id="@+id/btnListen1"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textAllCaps="false"
+            android:text="🔊" />
+
+        <Button
+            android:id="@+id/btnListen2"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textAllCaps="false"
+            android:text="🔊" />
+
+        <Button
+            android:id="@+id/btnListen3"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textAllCaps="false"
+            android:text="🔊" />
+
+        <Button
+            android:id="@+id/btnListen4"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textAllCaps="false"
+            android:text="🔊" />
+    </LinearLayout>
+
+    <!-- 🎤 학생 확인 (2026-09-15) — 위 등록 버튼과 슬롯 연동. 등록 전엔 눌러도 무반응(장난 탭 방지),
+         등록 후 본인 전사 확인하고 탭 → 초록으로 변해 확인 완료를 학생도 인지 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingBottom="8dp">
+
+        <Button
+            android:id="@+id/btnVerify1"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textAllCaps="false"
+            android:text="🎤 확인" />
+
+        <Button
+            android:id="@+id/btnVerify2"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textAllCaps="false"
+            android:text="🎤 확인" />
+
+        <Button
+            android:id="@+id/btnVerify3"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textAllCaps="false"
+            android:text="🎤 확인" />
+
+        <Button
+            android:id="@+id/btnVerify4"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textAllCaps="false"
+            android:text="🎤 확인" />
+    </LinearLayout>
+
+    <!-- 💾 모둠 등록 뱅크 (2026-09-28) — 등록 5초 원음을 모둠 단위("A학급 G1" 등)로 저장,
+         버튼 탭 = 마이크 없이 그 모둠 아이들 원터치 일괄 재등록 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="8dp">
+
+        <Button
+            android:id="@+id/btnBankSave"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="0dp"
+            android:paddingHorizontal="14dp"
+            android:textAllCaps="false"
+            android:text="💾" />
+
+        <HorizontalScrollView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/llBanks"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvTopicTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingBottom="4dp"
+        android:text="토론 주제: 미등록"
+        android:textSize="14sp" />
+
+    <Button
+        android:id="@+id/btnSetTopic"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:text="✏️ 토론 주제 등록" />
+
+    <TextView
+        android:id="@+id/tvKeywords"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="키워드: 없음"
+        android:textSize="14sp"
+        android:paddingBottom="4dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingBottom="8dp">
+
+        <Button
+            android:id="@+id/btnAddKeyword"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="2"
+            android:text="➕ 키워드 등록" />
+
+        <Button
+            android:id="@+id/btnClearKeyword"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="🗑️ 초기화" />
+    </LinearLayout>
+
+    <!-- 임계치 로컬 등록 (교사 미연결 시 테스트용 · 교사 연결 시엔 cfg가 덮어씀) -->
+    <TextView
+        android:id="@+id/tvThresholds"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingBottom="4dp"
+        android:text="임계치: 기본값 (교사 미연결 시 여기서 설정)"
+        android:textSize="14sp" />
+
+    <Button
+        android:id="@+id/btnThresholds"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:text="🎚️ 임계치 설정" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnSession"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="2"
+            android:text="🎙️ 세션 시작" />
+
+        <Button
+            android:id="@+id/btnDashboard"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="📱 학생 화면" />
+
+        <Button
+            android:id="@+id/btnTeacherLink"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="📡 교사 연결" />
+
+        <!-- 🔊 AI 목소리 선택 (2026-08-25) — 기기 한국어 음성 중 선택, 미리듣기·저장 -->
+        <Button
+            android:id="@+id/btnVoice"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="0dp"
+            android:text="🔊" />
+
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvTeacherLinkStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="8dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="4dp"
+        android:text="교사 대시보드: 연결 안 됨"
+        android:textColor="@color/teacher_link_off"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="발화 이벤트 로그"
+        android:textStyle="bold"
+        android:paddingTop="8dp"
+        android:paddingBottom="4dp" />
+
+    <ScrollView
+        android:id="@+id/scrollEvents"
+        android:layout_width="match_parent"
+        android:layout_height="320dp"
+        android:background="#11000000">
+
+        <TextView
+            android:id="@+id/tvEvents"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:padding="8dp"
+            android:textSize="12sp" />
+    </ScrollView>
+
+    <TextView
+        android:id="@+id/tvCsvPath"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="CSV: -"
+        android:textSize="10sp"
+        android:paddingTop="4dp" />
+
+</LinearLayout>
+
+</androidx.core.widget.NestedScrollView>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="teacher_link_off">#616161</color>
+    <color name="teacher_link_waiting">#E65100</color>
+    <color name="teacher_link_connected">#1B5E20</color>
+    <color name="teacher_link_error">#B71C1C</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

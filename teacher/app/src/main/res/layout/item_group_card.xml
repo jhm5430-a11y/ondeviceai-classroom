@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 모둠 카드 (시안: 현재 단계/남은 시간/주제 적합도 + 대형 상태 라벨 + 하단 태그)
+     바깥 FrameLayout: 비속어 감지 시 카드 중앙 오버레이 텍스트를 위 레이어에 표시 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:id="@+id/cardRoot"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:background="@drawable/bg_card"
+        android:padding="10dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/tvGroupName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="1모둠"
+                android:textColor="#1D3557"
+                android:textSize="23sp"
+                android:textStyle="bold" />
+
+            <!-- 화제어: sLM 추출 최근 대화 소재 — 우측 상단 (하단 감지사유 칩 자리를 침범하지 않게, 2026-08-17) -->
+            <TextView
+                android:id="@+id/tvCardCloud"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="end"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingStart="8dp"
+                android:text="💬 —"
+                android:textColor="#5C6B8A"
+                android:textSize="14sp"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvCardStage"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="현재 단계  —"
+            android:textColor="#1E88E5"
+            android:textSize="19sp"
+            android:textStyle="bold"
+            android:paddingTop="4dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingTop="4dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="남은 시간"
+                    android:textColor="#333333"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tvCardRemain"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="--:--"
+                    android:textColor="#000000"
+                    android:textSize="24sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="주제 적합도"
+                    android:textColor="#333333"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tvCardTopic"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="—"
+                    android:textColor="#000000"
+                    android:textSize="24sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvCardStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="안정"
+            android:textColor="#2E7D32"
+            android:textSize="28sp"
+            android:textStyle="bold"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp" />
+
+        <!-- 감지 사유 칩 컨테이너 — 레벨>0 기능 전부를 코드가 칩으로 채움(개수별 크기 조절·개별 신호등색).
+             칩 배경/색은 코드에서 부여하므로 컨테이너 자체는 투명 (2026-08-26 다중 개입 표시) -->
+        <LinearLayout
+            android:id="@+id/reasonRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:minHeight="36dp"
+            android:paddingTop="2dp"
+            android:visibility="invisible" />
+
+    </LinearLayout>
+
+    <!-- 비속어 감지 오버레이 — 점멸 중 카드 중앙에 표시 (보라색만으로는 의미 전달이 안 됨) -->
+    <TextView
+        android:id="@+id/tvProfanityOverlay"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/bg_chip"
+        android:paddingHorizontal="18dp"
+        android:paddingVertical="10dp"
+        android:text="🟣 비속어 감지"
+        android:textColor="#7C6BD6"
+        android:textSize="26sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+</FrameLayout>

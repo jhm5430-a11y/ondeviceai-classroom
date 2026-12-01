@@ -1,0 +1,361 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 교사 대시보드 메인 — 시안(대시보드_교사용_main.png):
+     좌측 요약 패널(타이틀/토론주제·진행시간/안정·주의·개입필요/활동 단계 흐름) + 우측 모둠 카드 그리드 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#EAF2F7"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <!-- 본문: 좌 요약 패널 + 우 모둠 카드 그리드 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+    <!-- ── 좌측 요약 패널 — 창/작은 높이에서 하단 패널(활동단계 보드) 잘림 방지: 스크롤 래핑 (2026-08-26) ── -->
+    <ScrollView
+        android:layout_width="330dp"
+        android:layout_height="match_parent"
+        android:scrollbars="none"
+        android:fillViewport="true">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingBottom="4dp">
+
+            <TextView
+                android:id="@+id/tvTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="수업 운영 현황"
+                android:textColor="#1D3557"
+                android:textSize="23sp"
+                android:textStyle="bold" />
+
+            <!-- 🔊 전체 학생기 음량 일괄 (2026-10-13) — 승인된 모든 학생기에 t:vol 브로드캐스트 -->
+            <TextView
+                android:id="@+id/btnVolumeAll"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_chip"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:text="🔊"
+                android:textSize="17sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvServerInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="수신 대기 중..."
+            android:textColor="#8AA0B4"
+            android:textSize="12sp"
+            android:paddingBottom="10dp" />
+
+        <Button
+            android:id="@+id/btnStartAll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:backgroundTint="#2E7D32"
+            android:text="▶ 수업 시작 (전 모둠 동시)"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold" />
+
+        <!-- ✅ 준비 체크 (2026-09-14) — 수업 전 모둠별 ①등록 ②음성확인 ③학생화면 진입 확인. 재탭 시 수업 화면 복귀 -->
+        <Button
+            android:id="@+id/btnCheckMode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:backgroundTint="#FFEBC9"
+            android:text="✅ 준비 상태 체크"
+            android:textAllCaps="false"
+            android:textColor="#8A5A00"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnConnections"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:backgroundTint="#CFE8FB"
+            android:text="🔗 연결 관리 (0)"
+            android:textAllCaps="false"
+            android:textColor="#1D3557"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnClassSettings"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:backgroundTint="#CFE8FB"
+            android:text="⚙ 수업 설정 (주제·키워드·시간·임계치)"
+            android:textAllCaps="false"
+            android:textColor="#1D3557"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnFuncToggle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:backgroundTint="#CFE8FB"
+            android:text="🎛 기능 켜기/끄기"
+            android:textAllCaps="false"
+            android:textColor="#1D3557"
+            android:textStyle="bold" />
+
+        <!-- 🏁 모둠 결과 모아보기 (2026-09-07) — 마무리 시간에 모둠별 의견·결론을 보며 코멘트 -->
+        <Button
+            android:id="@+id/btnGroupResults"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:backgroundTint="#DDEFD9"
+            android:text="🏁 모둠 결과 모아보기"
+            android:textAllCaps="false"
+            android:textColor="#2E7D32"
+            android:textStyle="bold" />
+
+        <!-- 수업 끝(기록 내보내기) + 이전 수업 시각화 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnEndClass"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:backgroundTint="#F6D6D6"
+                android:text="⏹ 수업 끝"
+                android:textAllCaps="false"
+                android:textColor="#8A2E2E"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnPrevSessions"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:backgroundTint="#CFE8FB"
+                android:text="📂 이전 수업"
+                android:textAllCaps="false"
+                android:textColor="#1D3557"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- 토론 주제 + 진행 시간 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="14dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="💬 협력학습 주제"
+                android:textColor="#1E88E5"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvTopic"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="—"
+                android:textColor="#1D3557"
+                android:textSize="19sp"
+                android:textStyle="bold"
+                android:paddingTop="2dp"
+                android:paddingBottom="8dp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="⏱ 수업 진행 시간"
+                android:textColor="#8AA0B4"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tvClassTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="0:00"
+                android:textColor="#2E7D32"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- 안정/주의/개입필요 요약 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:background="@drawable/bg_card"
+            android:padding="12dp"
+            android:layout_marginTop="10dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="✅ 안정"
+                    android:textColor="#2E7D32"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tvCntGreen"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0"
+                    android:textColor="#2E7D32"
+                    android:textSize="28sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="⚠️ 주의"
+                    android:textColor="#E09112"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tvCntYellow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0"
+                    android:textColor="#E09112"
+                    android:textSize="28sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="🚨 개입필요"
+                    android:textColor="#C62828"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/tvCntRed"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0"
+                    android:textColor="#C62828"
+                    android:textSize="28sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 활동 단계 흐름 -->
+        <LinearLayout
+            android:id="@+id/panelStages"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="14dp"
+            android:layout_marginTop="10dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="활동 단계별 모둠 현황"
+                android:textColor="#1D3557"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:paddingBottom="6dp" />
+
+            <com.example.ondeviceai_teacher_v2.ActivityProgressView
+                android:id="@+id/activityProgress"
+                android:layout_width="match_parent"
+                android:layout_height="190dp" />
+        </LinearLayout>
+    </LinearLayout>
+    </ScrollView>
+
+    <!-- ── 우측 모둠 카드 그리드 — 2열×3행(6모둠) 크기 기준. 7모둠+는 카드 크기 유지한 채
+         세로 스크롤 (2026-09-14 사용자: 구 3열 축소 방식 폐기) ── -->
+    <ScrollView
+        android:id="@+id/scrollGroups"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:layout_marginStart="14dp"
+        android:scrollbars="none"
+        android:fillViewport="true">
+
+        <GridLayout
+            android:id="@+id/gridGroups"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:columnCount="2" />
+    </ScrollView>
+    </LinearLayout>
+
+    <!-- ▼▼▼ [제거 용이] 경고 지표 범례 — 교수 설문 후 삭제 가능.
+         삭제하려면: 이 HorizontalScrollView 블록 + MainActivity.setupWarningLegend() 메서드/호출만 지우면 됨 ▼▼▼ -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+    <HorizontalScrollView
+        android:id="@+id/legendScroll"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_card"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/legendBar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="8dp" />
+    </HorizontalScrollView>
+    <Button android:id="@+id/btnExportReport" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="보고서로 내보내기" android:layout_marginStart="12dp" />
+    </LinearLayout>
+    <!-- ▲▲▲ 경고 지표 범례 끝 ▲▲▲ -->
+</LinearLayout>

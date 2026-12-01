@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 워드클라우드 전용 연한 배경 — 카드 안에서 영역을 시각적으로 분리해 인지부하 완화 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#F4F8FB" />
+    <corners android:radius="10dp" />
+    <stroke android:width="1dp" android:color="#E2EAF2" />
+</shape>

@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 학생용 대시보드 — 가로(태블릿) 전용: 시안(대시보드_학생용.png) 구도.
+     최상단 타이틀 / 좌상단 토론주제 / 좌하단 AI 도움말 / 우상단 현재단계 타이머 / 우하단 우리 팀 상태 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#EAF2F7"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <!-- 상단 바: 제목(가운데) + 수업 전체 남은 시간(우측 상단) -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingBottom="12dp">
+
+        <TextView
+            android:id="@+id/tvDashTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:text="우리 모둠 토론학습"
+            android:textColor="#1D3557"
+            android:textSize="28sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvTotalElapsed"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end|center_vertical"
+            android:background="@drawable/bg_card"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="8dp"
+            android:text="⏳ 수업 전체 0:00 남음"
+            android:textColor="#33475B"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <!-- ── 왼쪽 컬럼: 토론 주제(상) + AI 도움말(하) ── -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1.15"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card"
+                android:padding="18dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="🌱 토론 주제"
+                        android:textColor="#2AB8A6"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvDashTopic"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="주제 키워드를 등록해 주세요"
+                    android:textColor="#1D3557"
+                    android:textSize="28sp"
+                    android:textStyle="bold"
+                    android:paddingTop="6dp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/cardAi"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card"
+                android:padding="18dp"
+                android:layout_marginTop="12dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="✨ AI 도움말"
+                        android:textColor="#7C6BD6"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingTop="8dp">
+
+                    <ImageView
+                        android:id="@+id/ivRobot"
+                        android:layout_width="92dp"
+                        android:layout_height="92dp"
+                        android:layout_marginEnd="14dp"
+                        android:src="@drawable/robot_green"
+                        android:contentDescription="AI 로봇" />
+
+                    <TextView
+                        android:id="@+id/tvAiMessage"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_bubble"
+                        android:padding="16dp"
+                        android:text="안녕하세요! 오늘 토론도 함께 힘내 봐요."
+                        android:textColor="#33475B"
+                        android:textSize="22sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 🎤 목소리 확인 패널은 제거 (2026-09-27 사용자) — 음성확인은 메인화면 🎤 확인
+                 버튼으로만. 학생 화면(대시보드)엔 음성 관련 UI를 두지 않음 (세로판과 동일 제거) -->
+        </LinearLayout>
+
+        <!-- ── 오른쪽 컬럼: 현재 단계(상) + 우리 팀 상태(하) ── -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:layout_marginStart="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="⏱ 현재 단계 남은 시간"
+                    android:textColor="#1E88E5"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <com.example.ondeviceai_v5.CircularTimerView
+                    android:id="@+id/circularTimer"
+                    android:layout_width="168dp"
+                    android:layout_height="168dp"
+                    android:layout_gravity="center" />
+
+                <TextView
+                    android:id="@+id/tvStageName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="세션 대기 중"
+                    android:textColor="#1E88E5"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:id="@+id/rowStages"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingBottom="8dp">
+
+                    <TextView
+                        android:id="@+id/tvStage0"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:text="● 문제 확인"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/tvStage1"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:text="● 아이디어 생성"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/tvStage2"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:text="● 해결안 도출"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/tvStage3"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:text="● 최종 해결안 선정"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <!-- ❓ 단계 안내 + 다음 단계 (2026-08-25 가로판 누락 수정 — btnStageGuide 없어 NPE 크래시) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnStageGuide"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="6dp"
+                        android:text="❓ 단계 안내"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnNextStage"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="2"
+                        android:text="다음 단계 ▶"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card"
+                android:padding="16dp"
+                android:layout_marginTop="12dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="👥 우리 팀 상태"
+                        android:textColor="#1E88E5"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="8dp">
+
+                    <LinearLayout
+                        android:id="@+id/rowTeamState"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="우리 팀 상태"
+                            android:textColor="#8AA0B4"
+                            android:textSize="14sp" />
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                            <TextView android:id="@+id/tvTeamStateIcon" android:layout_width="52dp" android:layout_height="wrap_content" android:text="✅" android:textSize="32sp" />
+                            <TextView android:id="@+id/tvTeamState" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="잘 진행 중" android:textColor="#2E7D32" android:textSize="24sp" android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/rowTopicFit"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="주제 적합도"
+                            android:textColor="#8AA0B4"
+                            android:textSize="14sp" />
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                            <TextView android:id="@+id/tvTopicFitIcon" android:layout_width="72dp" android:layout_height="wrap_content" android:text="▮▮▮" android:textColor="#2E7D32" android:textSize="22sp" android:textStyle="bold" />
+                            <TextView android:id="@+id/tvTopicFit" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="높음" android:textColor="#2E7D32" android:textSize="24sp" android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- 🎛 AI 기능 토글·🕘 이력 3종·🎤 SNR은 교사 대시보드로 이관 (2026-09-04 결정,
+                     2026-09-07 가로판 반영 — 세로판만 고쳐 태블릿 가로 화면에 잔존했던 것 수정) -->
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
