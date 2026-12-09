@@ -7,6 +7,15 @@
 | [학생용 앱](student/) | 화자 등록, 발화 감지·전사, 주제 판단, 학생용 대시보드와 음성 안내 | `com.example.ondeviceai_v5cam` |
 | [교수자용 앱](teacher/) | 수업 설정, 모둠 연결 승인, 전체·상세 대시보드, 개입 이력, 수업 후 보고서 | `com.example.ondeviceai_teacher_v2` |
 
+## 태블릿에 바로 설치
+
+태블릿에서 역할에 맞는 APK를 내려받고 다운로드한 파일을 눌러 설치한다. Android 8.0 이상 ARM64 기기를 지원한다.
+
+- [학생용 APK 다운로드](https://github.com/jhm5430-a11y/ondeviceai-classroom/releases/download/v1.0.0/classroom-student.apk)
+- [교수자용 APK 다운로드](https://github.com/jhm5430-a11y/ondeviceai-classroom/releases/download/v1.0.0/classroom-teacher.apk)
+
+설치 권한을 요청하면 파일을 연 브라우저나 파일 앱에 ‘이 출처 허용’을 켜고 설치한다. 기본 음성 모델은 APK에 들어 있다. 요약·주제 재판정·보고서 생성 등에 사용할 모델은 [모델 파일 직접 다운로드](#모델-파일-직접-다운로드)에서 필요한 것만 준비한다.
+
 ## 빌드와 설치
 
 Android SDK 37, JDK 21, Python 3.8 이상이 필요하다. 앱의 최소 Android API는 26이며 네이티브 음성 라이브러리는 ARM64 기기용이다.
