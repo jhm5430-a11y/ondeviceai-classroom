@@ -41,49 +41,55 @@ Android Studio의 SDK Manager에서 Android SDK Platform 37과 SDK Platform-Tool
 
 ## 언어 모델과 수업 후 보고서
 
-기본 준비 명령은 음성 모델을 설치한다. 대화 요약, 의미 유사도 계산, 보고서의 sLM 분석을 사용하려면 다음 파일을 해당 태블릿에 별도로 배치한다. 모델은 제공처에서 내려받으며 사용 조건은 각 모델 카드에서 확인할 수 있다.
-
-| 기능 | 태블릿의 모델 위치 | 제공처 |
-| --- | --- | --- |
-| 학생용 대화 요약·주제 재판정 | 학생 앱의 외부 파일 디렉터리 `slm/gemma-4-E2B-it.litertlm` | [Gemma 4 E2B](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm) |
-| 학생용 토론 키워드와의 의미 유사도 | 같은 `slm/`에 `embeddinggemma-300M_seq256_mixed-precision.tflite`를 `embedder_gemma.tflite`로 저장하고 `gemma_spm.vocab`을 함께 배치 | [EmbeddingGemma 300M](https://huggingface.co/litert-community/embeddinggemma-300m) |
-| 교수자용 수업 연관어 생성 | 교수자 앱의 외부 파일 디렉터리 `slm/gemma3-1b-it-int4.litertlm` | [Gemma 3 1B](https://huggingface.co/litert-community/Gemma3-1B-IT) |
-| 교수자용 과정평가 보조 보고서의 sLM 분석 | 교수자 앱의 내부 파일 디렉터리 `files/report_models/gemma-4-e4b.litertlm` | [Gemma 4 E4B](https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm) |
+기본 음성인식·화자 식별 모델은 APK에 들어 있다. 아래에서 사용하려는 기능에 해당하는 모델을 준비한다.
 
 ### 모델 파일 직접 다운로드
 
-태블릿 또는 PC에서 아래 링크를 연다. Hugging Face가 접근 승인을 요청하면 같은 계정으로 로그인한 뒤 위 표의 모델 페이지에서 사용 조건에 동의하고 다운로드 링크를 다시 연다.
+태블릿이나 PC에서 필요한 파일을 내려받는다. Hugging Face가 접근 승인을 요청하면 모델 페이지에서 로그인해 사용 조건에 동의한 뒤 다운로드 링크를 다시 연다.
 
-| 대상 | 필요한 파일 |
-| --- | --- |
-| 교수자용 과정평가 보고서 | [Gemma 4 E4B 다운로드](https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm?download=true) |
-| 학생용 요약·주제 재판정 | [Gemma 4 E2B 다운로드](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm?download=true) |
-| 학생용 주제 임베딩 | [EmbeddingGemma TFLite 다운로드](https://huggingface.co/litert-community/embeddinggemma-300m/resolve/main/embeddinggemma-300M_seq256_mixed-precision.tflite?download=true) · [토큰 변환용 sentencepiece.model 다운로드](https://huggingface.co/litert-community/embeddinggemma-300m/resolve/main/sentencepiece.model?download=true) |
-| 교수자용 수업 연관어 | [Gemma 3 1B 다운로드](https://huggingface.co/litert-community/Gemma3-1B-IT/resolve/main/gemma3-1b-it-int4.litertlm?download=true) |
+| 기능 · 모델 페이지 | 다운로드 | 받은 뒤 할 일 |
+| --- | --- | --- |
+| 교수자용 과정평가 보고서 · [Gemma 4 E4B](https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm) | [E4B 모델 파일](https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm?download=true) | **앱에서 선택.** 교수자 태블릿의 **다운로드** 폴더에 그대로 두고, 교수자 앱의 **수업 보고서 → 설정 → E4B 모델 가져오기**에서 파일을 선택한다. **E4B 준비됨**이 뜨면 완료다. |
+| 학생용 요약·주제 재판정 · [Gemma 4 E2B](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm) | [E2B 모델 파일](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm?download=true) | **그대로 복사.** `gemma-4-E2B-it.litertlm`을 아래의 학생용 폴더에 넣는다. |
+| 교수자용 수업 연관어 · [Gemma 3 1B](https://huggingface.co/litert-community/Gemma3-1B-IT) | [1B 모델 파일](https://huggingface.co/litert-community/Gemma3-1B-IT/resolve/main/gemma3-1b-it-int4.litertlm?download=true) | **그대로 복사.** `gemma3-1b-it-int4.litertlm`을 아래의 교수자용 폴더에 넣는다. |
+| 학생용 주제 임베딩 · [EmbeddingGemma](https://huggingface.co/litert-community/embeddinggemma-300m) | [TFLite 모델](https://huggingface.co/litert-community/embeddinggemma-300m/resolve/main/embeddinggemma-300M_seq256_mixed-precision.tflite?download=true) · [sentencepiece.model](https://huggingface.co/litert-community/embeddinggemma-300m/resolve/main/sentencepiece.model?download=true) | **두 파일을 준비해 복사.** TFLite 파일은 이름을 `embedder_gemma.tflite`로 바꾼다. `sentencepiece.model`은 아래 Python 명령으로 `gemma_spm.vocab`으로 변환한다. 완성된 두 파일을 학생용 폴더에 넣는다. |
 
-**보고서용 E4B**는 교수자 태블릿의 다운로드 폴더에 저장한 뒤 교수자 앱의 보고서 화면에서 **설정 → E4B 모델 가져오기**를 누르고 받은 파일을 선택한다. 화면에 **E4B 준비됨**이 표시되면 사용할 수 있다.
+**복사할 폴더**는 각 태블릿의 **내장 저장공간**을 기준으로 한다. APK를 설치하고 앱을 한 번 연 다음, 해당 경로에 `slm` 폴더가 없으면 만든다.
 
-**나머지 모델**은 PC에서 받을 수 있다. 아래 명령은 저장소 루트에서 실행하며, 받은 파일은 PC의 현재 폴더에 둔다. USB 디버깅을 켜고 대상 태블릿 한 대만 연결한 뒤 해당 앱을 설치하고 한 번 실행한다. Android SDK Platform-Tools의 `adb`를 사용할 수 있는 터미널에서 다음을 실행한다.
+- **학생 태블릿** — `Android/data/com.example.ondeviceai_v5cam/files/slm/`
+- **교수자 태블릿의 수업 연관어 모델** — `Android/data/com.example.ondeviceai_teacher_v2/files/slm/`
 
-학생 태블릿에서는 토큰 표를 생성하고 세 파일을 복사한다.
+보고서용 E4B는 앱의 가져오기 메뉴가 내부 저장공간(`files/report_models/gemma-4-e4b.litertlm`)에 보관한다. 다른 모델을 폴더에 직접 복사했다면 해당 앱을 다시 연다.
+
+#### 태블릿에서 폴더가 열리지 않을 때
+
+태블릿의 ‘내 파일’에서 `Android/data`에 복사할 수 없으면 PC에서 USB로 복사한다. PC에 [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools)를 준비하고, 태블릿의 USB 디버깅을 켠 뒤 대상 태블릿 한 대를 연결한다. 태블릿에 USB 디버깅 허용 창이 뜨면 승인한다. 아래 명령은 PC에서 `adb`를 실행할 수 있는 터미널에 입력한다.
+
+**학생용 E2B**를 설치할 때는 PC에서 받은 모델 파일이 있는 폴더를 열고 실행한다.
+
+```shell
+adb shell mkdir -p /sdcard/Android/data/com.example.ondeviceai_v5cam/files/slm
+adb push gemma-4-E2B-it.litertlm /sdcard/Android/data/com.example.ondeviceai_v5cam/files/slm/
+```
+
+**학생용 주제 임베딩**을 설치할 때는 PC에 저장소 ZIP을 풀고 `README.md`가 있는 폴더에 받은 두 파일을 둔다. 그 폴더에서 아래 명령을 실행하면 토큰 표를 생성하고, 두 파일을 태블릿에 필요한 이름으로 복사한다.
 
 ```shell
 python -m pip install sentencepiece protobuf
 python tools/export_embedding_vocab.py sentencepiece.model gemma_spm.vocab
 adb shell mkdir -p /sdcard/Android/data/com.example.ondeviceai_v5cam/files/slm
-adb push gemma-4-E2B-it.litertlm /sdcard/Android/data/com.example.ondeviceai_v5cam/files/slm/
 adb push embeddinggemma-300M_seq256_mixed-precision.tflite /sdcard/Android/data/com.example.ondeviceai_v5cam/files/slm/embedder_gemma.tflite
 adb push gemma_spm.vocab /sdcard/Android/data/com.example.ondeviceai_v5cam/files/slm/
 ```
 
-교수자 태블릿에서 수업 연관어 기능도 사용할 경우 해당 기기를 연결하고 다음을 실행한다.
+**교수자용 수업 연관어**를 설치할 때는 교수자 태블릿을 연결하고, PC에서 받은 모델 파일이 있는 폴더에서 실행한다.
 
 ```shell
 adb shell mkdir -p /sdcard/Android/data/com.example.ondeviceai_teacher_v2/files/slm
 adb push gemma3-1b-it-int4.litertlm /sdcard/Android/data/com.example.ondeviceai_teacher_v2/files/slm/
 ```
 
-파일 복사를 마치면 해당 앱을 다시 실행한다.
+USB로 복사를 마치면 태블릿에서 해당 앱을 다시 연다.
 
 기본 모둠 모니터링과 개입 이력은 교수자용 대시보드에서 확인할 수 있다. 수업 후 원음을 이용해 전사를 다시 검토하는 기능에는 녹음에 동의해 저장한 수업 자료와 별도 음성 모델·설정이 필요하다. 입력 파일과 적용 조건은 [DeviceRevisionInputs.kt](teacher/app/src/main/java/com/example/ondeviceai_teacher_v2/DeviceRevisionInputs.kt)에 정의되어 있다.
 
