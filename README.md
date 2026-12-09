@@ -11,6 +11,8 @@
 
 Android SDK 37, JDK 21, Python 3.8 이상이 필요하다. 앱의 최소 Android API는 26이며 네이티브 음성 라이브러리는 ARM64 기기용이다.
 
+Android Studio의 SDK Manager에서 Android SDK Platform 37과 SDK Platform-Tools(ADB)를 설치한다. [Android Studio 다운로드](https://developer.android.com/studio) · [Python 다운로드](https://www.python.org/downloads/) · [JDK 21 다운로드](https://adoptium.net/temurin/releases/?version=21)
+
 1. 이 저장소를 내려받은 뒤 루트에서 다음 명령을 실행한다. 앱에 들어가는 음성 모델과 sherpa-onnx 1.13.2 라이브러리를 내려받아 SHA-256을 확인한다. 기존 배치 파일과 일치하면 해당 파일을 다시 받지 않는다.
 
    ```shell
@@ -39,12 +41,40 @@ Android SDK 37, JDK 21, Python 3.8 이상이 필요하다. 앱의 최소 Android
 | 교수자용 수업 연관어 생성 | 교수자 앱의 외부 파일 디렉터리 `slm/gemma3-1b-it-int4.litertlm` | [Gemma 3 1B](https://huggingface.co/litert-community/Gemma3-1B-IT) |
 | 교수자용 과정평가 보조 보고서의 sLM 분석 | 교수자 앱의 내부 파일 디렉터리 `files/report_models/gemma-4-e4b.litertlm` | [Gemma 4 E4B](https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm) |
 
-외부 파일 디렉터리는 보통 `/sdcard/Android/data/<패키지>/files/`이다. EmbeddingGemma의 토큰 표는 같은 배포본의 `sentencepiece.model`에서 만든다.
+### 모델 파일 직접 다운로드
+
+태블릿 또는 PC에서 아래 링크를 연다. Hugging Face가 접근 승인을 요청하면 같은 계정으로 로그인한 뒤 위 표의 모델 페이지에서 사용 조건에 동의하고 다운로드 링크를 다시 연다.
+
+| 대상 | 필요한 파일 |
+| --- | --- |
+| 교수자용 과정평가 보고서 | [Gemma 4 E4B 다운로드](https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm?download=true) |
+| 학생용 요약·주제 재판정 | [Gemma 4 E2B 다운로드](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm?download=true) |
+| 학생용 주제 임베딩 | [EmbeddingGemma TFLite 다운로드](https://huggingface.co/litert-community/embeddinggemma-300m/resolve/main/embeddinggemma-300M_seq256_mixed-precision.tflite?download=true) · [토큰 변환용 sentencepiece.model 다운로드](https://huggingface.co/litert-community/embeddinggemma-300m/resolve/main/sentencepiece.model?download=true) |
+| 교수자용 수업 연관어 | [Gemma 3 1B 다운로드](https://huggingface.co/litert-community/Gemma3-1B-IT/resolve/main/gemma3-1b-it-int4.litertlm?download=true) |
+
+**보고서용 E4B**는 교수자 태블릿의 다운로드 폴더에 저장한 뒤 교수자 앱의 보고서 화면에서 **설정 → E4B 모델 가져오기**를 누르고 받은 파일을 선택한다. 화면에 **E4B 준비됨**이 표시되면 사용할 수 있다.
+
+**나머지 모델**은 PC에서 받을 수 있다. 아래 명령은 저장소 루트에서 실행하며, 받은 파일은 PC의 현재 폴더에 둔다. USB 디버깅을 켜고 대상 태블릿 한 대만 연결한 뒤 해당 앱을 설치하고 한 번 실행한다. Android SDK Platform-Tools의 `adb`를 사용할 수 있는 터미널에서 다음을 실행한다.
+
+학생 태블릿에서는 토큰 표를 생성하고 세 파일을 복사한다.
 
 ```shell
 python -m pip install sentencepiece protobuf
 python tools/export_embedding_vocab.py sentencepiece.model gemma_spm.vocab
+adb shell mkdir -p /sdcard/Android/data/com.example.ondeviceai_v5cam/files/slm
+adb push gemma-4-E2B-it.litertlm /sdcard/Android/data/com.example.ondeviceai_v5cam/files/slm/
+adb push embeddinggemma-300M_seq256_mixed-precision.tflite /sdcard/Android/data/com.example.ondeviceai_v5cam/files/slm/embedder_gemma.tflite
+adb push gemma_spm.vocab /sdcard/Android/data/com.example.ondeviceai_v5cam/files/slm/
 ```
+
+교수자 태블릿에서 수업 연관어 기능도 사용할 경우 해당 기기를 연결하고 다음을 실행한다.
+
+```shell
+adb shell mkdir -p /sdcard/Android/data/com.example.ondeviceai_teacher_v2/files/slm
+adb push gemma3-1b-it-int4.litertlm /sdcard/Android/data/com.example.ondeviceai_teacher_v2/files/slm/
+```
+
+파일 복사를 마치면 해당 앱을 다시 실행한다.
 
 기본 모둠 모니터링과 개입 이력은 교수자용 대시보드에서 확인할 수 있다. 수업 후 원음을 이용해 전사를 다시 검토하는 기능에는 녹음에 동의해 저장한 수업 자료와 별도 음성 모델·설정이 필요하다. 입력 파일과 적용 조건은 [DeviceRevisionInputs.kt](teacher/app/src/main/java/com/example/ondeviceai_teacher_v2/DeviceRevisionInputs.kt)에 정의되어 있다.
 
