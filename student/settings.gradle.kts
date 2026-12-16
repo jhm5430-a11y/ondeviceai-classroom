@@ -22,6 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "OndeviceAI_v5"
+rootProject.name = "ClassroomStudentMultiDevice"
 include(":app")
- 

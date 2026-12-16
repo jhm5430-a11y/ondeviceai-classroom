@@ -13,6 +13,15 @@
     android:orientation="vertical"
     android:padding="16dp">
 
+    <Button
+        android:id="@+id/btnDevice"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:backgroundTint="#DDEDEB"
+        android:textAllCaps="false"
+        android:textColor="#175451"
+        android:textSize="15sp" />
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -310,17 +319,28 @@
 
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/tvTeacherLinkStatus"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingStart="8dp"
-        android:paddingTop="4dp"
-        android:paddingEnd="8dp"
-        android:paddingBottom="4dp"
-        android:text="교사 대시보드: 연결 안 됨"
-        android:textColor="@color/teacher_link_off"
-        android:textStyle="bold" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvTeacherLinkStatus"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:padding="8dp"
+            android:text="교사 대시보드 연결 대기"
+            android:textColor="@color/teacher_link_off"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnTeacherAddress"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="주소로 연결" />
+    </LinearLayout>
 
     <TextView
         android:layout_width="match_parent"

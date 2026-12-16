@@ -681,14 +681,16 @@ object RuleEngineHolder {
     @Volatile private var sessionStartRealtime = 0L
 
     /** 세션 시작 시 MainActivity가 호출. thresholds_full.json은 assets에서 로드 */
-    fun startSession(context: Context, roster: List<String>, sessionId: String = "") {
+    fun startSession(
+        context: Context, roster: List<String>, sessionId: String = "", silentReplay: Boolean = false
+    ) {
         appCtx = context.applicationContext
         sessionStartRealtime = android.os.SystemClock.elapsedRealtime()
         // 🔊 미디어 볼륨 자동 100% (2026-09-27 60% → 9/28 80% → 9/29 100% 사용자 상향): 볼륨 꺼진 채
         // 수업 시작 → 개입 TTS 통무음 (구 9/7 가드 "30% 미만→70%"로도 재발). 세션 시작 시 무조건 최대로 설정.
         // ⚠ USB 마이크가 출력 라우팅까지 점유 중이면 이 호출이 USB 볼륨을 바꿀 수 있어,
         // TtsSpeaker.playSynth가 내장 스피커 재생 시작 직후 100% 미만 상향 가드를 한 번 더 건다
-        runCatching {
+        if (!silentReplay) runCatching {
             val am = context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
             val max = am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
             val target = mediaVolumeTarget(max)   // 교사 t:"vol" 지정 % (기본 100, 2026-10-13)
@@ -698,7 +700,8 @@ object RuleEngineHolder {
         // ▶ 수업 시작 = 모든 개입 활성으로 리셋 (2026-09-27 사용자): 이전 세션·교사 cfg로 꺼진
         // 기능/TTS가 남아 무개입으로 시작하는 사고 방지. 기능을 끄려면 시작 후 교사 cfg 재전송
         cfgDisabledFuncs = emptySet()
-        ttsOutputEnabled = true
+        // The test runner reads PCM from a file. Muting must survive session initialization.
+        ttsOutputEnabled = !silentReplay
         this.roster = roster.toList()
         synchronized(verifiedSet) { verifiedSet.clear() }   // ✅ 음성확인은 세션마다 다시 (준비 체크)
         lastCheckUtterance = null

@@ -1,6 +1,7 @@
 package com.example.ondeviceai_v5
 
 import android.graphics.Color
+import kr.ondevice.classroom.DeviceSettings
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
@@ -57,8 +58,8 @@ class StudentDashboardActivity : AppCompatActivity(), RuleEngine.Listener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enterImmersiveMode()
         setContentView(R.layout.activity_student_dashboard)
+        DeviceSettings.fitWindow(this)
 
         tvDashTopic = findViewById(R.id.tvDashTopic)
         tvAiMessage = findViewById(R.id.tvAiMessage)
@@ -145,15 +146,10 @@ class StudentDashboardActivity : AppCompatActivity(), RuleEngine.Listener {
         if (hasFocus) enterImmersiveMode()
     }
 
-    @Suppress("DEPRECATION")
+    private val desktop by lazy { DeviceSettings.read(this).desktop }
+
     private fun enterImmersiveMode() {
-        window.decorView.systemUiVisibility =
-            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-                View.SYSTEM_UI_FLAG_FULLSCREEN or
-                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        DeviceSettings.showDashboard(this, desktop)
     }
 
     override fun onPause() {

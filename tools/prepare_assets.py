@@ -16,6 +16,7 @@ CAM_URL = ("https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/"
 MOON = "sherpa-onnx-moonshine-tiny-ko-quantized-2026-02-27"
 SEG = "sherpa-onnx-pyannote-segmentation-3-0"
 JNI = "jniLibs/arm64-v8a/"
+X64 = "jniLibs/x86_64/"
 BOTH = ("student", "teacher")
 # For archives each entry maps an exact member to an app path and its SHA-256.
 PACKAGES = [
@@ -25,7 +26,12 @@ PACKAGES = [
          ("libonnxruntime.so", "4d2318b3849abb8862133d3068fc7e807ed8b2671cc6d83657fff2fcb9e1caad"),
          ("libsherpa-onnx-c-api.so", "ec09f16e2e5043898d4dd18ec5c316310a39b7ca74ce4db0a33a3b945790e2ab"),
          ("libsherpa-onnx-cxx-api.so", "e330684b081ded3d3d694df44abce6de313ccee82e119121d2ea342e5ce0e3d2"),
-         ("libsherpa-onnx-jni.so", "fc072f201dc1923ee98b594eb61c796b538ef087f7f18d08dcfdf0565167a8bd"))]),
+         ("libsherpa-onnx-jni.so", "fc072f201dc1923ee98b594eb61c796b538ef087f7f18d08dcfdf0565167a8bd"))]
+     + [("./" + X64 + name, X64 + name, digest) for name, digest in (
+         ("libonnxruntime.so", "2328d9481be5869dd8c4be96eb57b38a0105db17f1fe696a903c02a0988f0bd9"),
+         ("libsherpa-onnx-c-api.so", "3fea6fe8f81a01e621a885ebcffdb312fe9612e74c6e0352917cfdc7d909e199"),
+         ("libsherpa-onnx-cxx-api.so", "36aab84e1ffa80ceae741b97b8fc759f194707accf5ed3711e19368b23de8300"),
+         ("libsherpa-onnx-jni.so", "4070645480f59bbc4990117f3587d48c891947671f5f0d979a771fd8a4c5d73c"))]),
     (GITHUB + "asr-models/" + MOON + ".tar.bz2",
      "d3b6c5390a7859c9ef20ff4f20b0766fcbad1dc06c0f509fe4840a3a302112dc", BOTH,
      [(MOON + "/" + name, "assets/moonshine_ko/" + name, digest) for name, digest in (

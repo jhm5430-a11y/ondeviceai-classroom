@@ -3,12 +3,11 @@ package com.example.ondeviceai_teacher_v2
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
-import android.net.wifi.WifiManager
 import android.os.Bundle
+import kr.ondevice.classroom.DeviceSettings
+import kr.ondevice.classroom.DevicePolicy
 import android.view.LayoutInflater
 import android.view.View
-import android.view.WindowInsets
-import android.view.WindowInsetsController
 import android.widget.Button
 import android.widget.GridLayout
 import android.widget.EditText
@@ -21,7 +20,6 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.Locale
 
 /**
  * 교사 대시보드 메인 (시안 대시보드_교사용_main.png).
@@ -29,11 +27,6 @@ import java.util.Locale
  * 🟡 = 교사 시각 경고(여기), 🔴 = AI가 이미 학생 개입했음을 표시 (최소 개입 원칙).
  */
 class MainActivity : AppCompatActivity() {
-
-    override fun attachBaseContext(newBase: android.content.Context) {
-        super.attachBaseContext(newBase)
-        PhoneFit.overrideConfig(newBase)?.let { applyOverrideConfiguration(it) }
-    }
 
     companion object {
         /** 상세 화면의 추천 키워드 승인 → 연관어 cfg 브로드캐스트 훅 (전송 대수 반환) */
@@ -341,7 +334,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        enterFullscreen()
+        DeviceSettings.fitWindow(this)
         // 버즈 체감 테스트: adb shell am start ... --ez buzzTest true → 30초 연속 버즈 (81회 × 370ms)
         if (intent.getBooleanExtra("buzzTest", false)) lowFreqBuzz(reps = 81, hz = intent.getIntExtra("buzzHz", 110).toDouble())
         GroupStore.relatedKeywords = (getSharedPreferences("class_settings", MODE_PRIVATE)
@@ -350,6 +343,18 @@ class MainActivity : AppCompatActivity() {
 
         grid = findViewById(R.id.gridGroups)
         scrollGroups = findViewById(R.id.scrollGroups)
+        val body = findViewById<LinearLayout>(R.id.dashboardBody)
+        DeviceSettings.bind(this, findViewById(R.id.btnDevice), student = false) { policy ->
+            devicePolicy = policy
+            DeviceSettings.showDashboard(this, policy.desktop)
+            if (body.width > 0) positionPanels(body)
+        }
+        body.addOnLayoutChangeListener { _, l, _, r, _, oldL, _, oldR, _ ->
+            if (r - l != oldR - oldL) positionPanels(body)
+        }
+        scrollGroups.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
+            if (r - l != or - ol || b - t != ob - ot) scrollGroups.post { scheduleRender() }
+        }
         btnCheckMode = findViewById(R.id.btnCheckMode)
         btnCheckMode.setOnClickListener {
             checkMode = !checkMode
@@ -415,7 +420,7 @@ class MainActivity : AppCompatActivity() {
             server=DashboardHub.get(this)
             server.onConnectionsChanged={ runOnUiThread { scheduleRender() } }
         }
-        enterFullscreen()
+        DeviceSettings.showDashboard(this, devicePolicy.desktop)
         GroupStore.onChanged = { scheduleRender() }
         GroupStore.onProfanity = { vibrateAlert(); applyProfanityBlink() }   // 비속어감지 → 띵동(+진동 가능 기기면 진동)+깜빡임
         GroupStore.onDing = { lowFreqBuzz(); scheduleRender() }               // 학생 RED 30초 지속 → 150Hz 저주파 버즈(구 BEEP2 삑삑 대체, 2026-08-26) + 이력 갱신
@@ -426,22 +431,23 @@ class MainActivity : AppCompatActivity() {
         uiHandler.post(blinkTicker)   // 욕설 경보 점멸 (활성 카드 없으면 상태색만 재적용)
     }
 
-    private fun enterFullscreen() {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-            window.setDecorFitsSystemWindows(false)
-            window.insetsController?.apply {
-                hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
-                systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            }
+    private lateinit var devicePolicy: DevicePolicy
+
+    private fun positionPanels(body: LinearLayout) {
+        val density = resources.displayMetrics.density
+        val controls = findViewById<ScrollView>(R.id.dashboardControls)
+        val stacked = body.width < 720 * density
+        body.orientation = if (stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        val match = LinearLayout.LayoutParams.MATCH_PARENT
+        controls.layoutParams = if (stacked) {
+            LinearLayout.LayoutParams(match, 0, 0.42f)
         } else {
-            @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility =
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-                View.SYSTEM_UI_FLAG_FULLSCREEN or
-                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            LinearLayout.LayoutParams((devicePolicy.profile.panelDp * density).toInt(), match)
+        }
+        scrollGroups.layoutParams = if (stacked) {
+            LinearLayout.LayoutParams(match, 0, 0.58f).apply { topMargin = (8 * density).toInt() }
+        } else {
+            LinearLayout.LayoutParams(0, match, 1f).apply { marginStart = (14 * density).toInt() }
         }
     }
 
@@ -464,7 +470,7 @@ class MainActivity : AppCompatActivity() {
         runCatching { chime?.release() }
     }
 
-    // localIp는 binder IPC(WifiManager) — render마다 부르지 않게 30초 캐시
+    // localIp는 binder IPC(ConnectivityManager) — render마다 부르지 않게 30초 캐시
     private var cachedIp = "?"
     private var cachedIpAt = 0L
     private fun localIp(): String {
@@ -472,10 +478,14 @@ class MainActivity : AppCompatActivity() {
         if (now - cachedIpAt < 30_000L && cachedIp != "?") return cachedIp
         cachedIpAt = now
         cachedIp = try {
-            val wm = applicationContext.getSystemService(WIFI_SERVICE) as WifiManager
-            val ip = wm.connectionInfo.ipAddress
-            if (ip == 0) "0.0.0.0"
-            else String.format(Locale.US, "%d.%d.%d.%d", ip and 0xff, ip shr 8 and 0xff, ip shr 16 and 0xff, ip shr 24 and 0xff)
+            val network = getSystemService(CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+            val wifi = network.allNetworks.firstOrNull {
+                network.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true
+            }
+            (wifi ?: network.activeNetwork)?.let { network.getLinkProperties(it) }
+                ?.linkAddresses?.map { it.address }
+                ?.firstOrNull { it is java.net.Inet4Address && !it.isLoopbackAddress }
+                ?.hostAddress ?: "주소 확인 중"
         } catch (e: Exception) { "?" }
         return cachedIp
     }
@@ -558,30 +568,25 @@ class MainActivity : AppCompatActivity() {
         activityProgress.setStageLabels(stagesFor(currentModel()))   // 모형별 단계 행 라벨
         // 모둠 카드
         grid.removeAllViews()
-        // 격자 (2026-09-14 사용자): 카드 크기는 2열×3행(6모둠 한 화면) 기준으로 고정 —
-        // 7모둠+는 크기를 유지한 채 세로 스크롤 (구 3열 축소 방식 폐기). 행 높이 = 뷰포트/3
-        val gridCols = 2
+        val density = resources.displayMetrics.density
+        val gridCols = devicePolicy.groupColumns((scrollGroups.width / density).toInt())
         if (grid.columnCount != gridCols) grid.columnCount = gridCols
-        val vpH = scrollGroups.height
-        if (vpH == 0) scrollGroups.post { scheduleRender() }   // 첫 레이아웃 전 — 측정 후 재렌더
-        val cardH = vpH / 3 - 16   // 카드 상하 마진 8+8 감안 → 행 피치 = 뷰포트/3
+        val margin = (4 * density).toInt()
+        // Three rows on a large tablet. Allow labels and warnings to expand on small windows.
+        val minCardHeight = (scrollGroups.height / 3 - 2 * margin).coerceAtLeast(0)
         fun cellParams(idx: Int) = GridLayout.LayoutParams().apply {
             width = 0
-            columnSpec = GridLayout.spec(idx % gridCols, 1f)   // 열 균등 분할
-            if (cardH > 0) {
-                height = cardH
-                rowSpec = GridLayout.spec(idx / gridCols)      // 고정 높이 행 — 3행 초과분은 스크롤
-            } else {
-                height = 0
-                rowSpec = GridLayout.spec(idx / gridCols, 1f)  // 측정 전 임시 weight — post 재렌더가 교체
-            }
-            setMargins(8, 8, 8, 8)
+            columnSpec = GridLayout.spec(idx % gridCols, 1f)
+            height = GridLayout.LayoutParams.WRAP_CONTENT
+            rowSpec = GridLayout.spec(idx / gridCols, GridLayout.FILL)
+            setMargins(margin, margin, margin, margin)
         }
         val inflater = LayoutInflater.from(this)
         groups.forEachIndexed { idx, g ->
             // ✅ 준비 체크 모드 — 같은 격자 자리에 체크 카드 (탭 시 동일하게 상세 진입)
             if (checkMode) {
                 val card = inflater.inflate(R.layout.item_check_card, grid, false)
+                card.minimumHeight = minCardHeight
                 card.layoutParams = cellParams(idx)
                 card.tag = g.groupId
                 bindCheckCard(card, g)
@@ -592,6 +597,7 @@ class MainActivity : AppCompatActivity() {
                 return@forEachIndexed
             }
             val card = inflater.inflate(R.layout.item_group_card, grid, false)
+            card.minimumHeight = minCardHeight
             card.layoutParams = cellParams(idx)
             card.tag = g.groupId   // 로컬 타이머 틱이 카드별 남은시간을 in-place 갱신
             card.findViewById<TextView>(R.id.tvGroupName).text =
@@ -655,9 +661,8 @@ class MainActivity : AppCompatActivity() {
             }
             grid.addView(card)
         }
-        // 격자 채움: 빈 슬롯으로 마지막 행까지 채워 격자 유지 (≤6모둠은 항상 2열×3행 꽉 채움,
-        // 2026-08-25 사용자: "2x3 기준으로 꽉차게". 셀만 차지, 아무것도 그리지 않음)
-        val slots = maxOf(6, (groups.size + gridCols - 1) / gridCols * gridCols)
+        // Pad only the final row so a lone card keeps the same width.
+        val slots = (groups.size + gridCols - 1) / gridCols * gridCols
         for (idx in groups.size until slots) {
             val ph = View(this).apply { layoutParams = cellParams(idx) }
             grid.addView(ph)

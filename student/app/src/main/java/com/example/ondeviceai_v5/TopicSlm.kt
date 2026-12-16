@@ -1,6 +1,7 @@
 package com.example.ondeviceai_v5
 
 import android.content.Context
+import kr.ondevice.classroom.DeviceSettings
 import android.util.Log
 import com.google.mediapipe.tasks.genai.llminference.LlmInference
 import com.google.ai.edge.litertlm.Engine as LiteEngine
@@ -236,7 +237,7 @@ object TopicSlm {
         }.getOrDefault("")
         // .litertlm.off(교사 지정으로 깨운 휴면 모델)도 LiteRT 체인으로 — endsWith가 아니라 contains (2026-09-14)
         if (modelFile.name.contains(".litertlm") && pref != "mediapipe") {
-            if (pref != "cpu" && tryLiteInit(modelFile, Backend.GPU(), "gpu")) return
+            if (pref != "cpu" && DeviceSettings.read(appCtx).tryGpu && tryLiteInit(modelFile, Backend.GPU(), "gpu")) return
             if (tryLiteInit(modelFile, Backend.CPU(), "cpu")) return
             Log.w(TAG, "LiteRT-LM GPU/CPU 모두 실패 → MediaPipe 폴백")
         }
@@ -691,7 +692,8 @@ $dialog
             // → maxTokens 512로 물리 차단. 본편 엔진(1024)은 닫고, 종료 후 lazy 재생성되게 null
             var capEngine: LlmInference? = null
             if (isQwen) {
-                if (!tryLiteInit(modelFile, Backend.GPU(), "gpu") && !tryLiteInit(modelFile, Backend.CPU(), "cpu")) {
+                val gpuReady = DeviceSettings.read(appCtx).tryGpu && tryLiteInit(modelFile, Backend.GPU(), "gpu")
+                if (!gpuReady && !tryLiteInit(modelFile, Backend.CPU(), "cpu")) {
                     Log.e(TAG, "keygen: LiteRT-LM 초기화 실패"); return@execute
                 }
             } else {
@@ -926,13 +928,24 @@ $dialog
                 }
                 val tInit = System.currentTimeMillis()
                 if (modelFile.name.contains(".litertlm")) {   // .litertlm / .litertlm.off
-                    for (bk in listOf<Pair<Backend, String>>(Backend.GPU() to "gpu", Backend.CPU() to "cpu")) {
+                    val backends = buildList<Pair<Backend, String>> {
+                        if (DeviceSettings.read(appCtx).tryGpu) add(Backend.GPU() to "gpu")
+                        add(Backend.CPU() to "cpu")
+                    }
+                    for (bk in backends) {
                         finalLite = runCatching {
                             LiteEngine(EngineConfig(
                                 modelPath = modelFile.absolutePath,
                                 backend = bk.first,
                                 maxNumTokens = FINAL_MAX_TOKENS
-                            )).also { it.initialize() }
+                            )).also { engine ->
+                                try {
+                                    engine.initialize()
+                                } catch (failure: Throwable) {
+                                    runCatching { engine.close() }
+                                    throw failure
+                                }
+                            }
                         }.onFailure { Log.w(TAG, "최종요약 4B ${bk.second} init 실패: ${it.message}") }.getOrNull()
                         if (finalLite != null) { activeBackend = "final-litert-${bk.second}"; break }
                     }

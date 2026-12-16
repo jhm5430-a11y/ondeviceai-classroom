@@ -7,7 +7,7 @@ import com.k2fsa.sherpa.onnx.SpeakerEmbeddingExtractorConfig
 import kotlin.math.sqrt
 
 /**
- * 화자식별 (enrollment 기반 cosine 유사도). 모델 = 공식 3dspeaker ERes2Net(§13).
+ * 화자식별 (enrollment 기반 cosine 유사도). 모델 = 공식 3D-Speaker CAM++(§13).
  * 같은 extractor 인스턴스는 speakerExecutor 단일 스레드에서만 접근 (§5-2).
  */
 class SpeakerHelper(assetManager: AssetManager) {
@@ -41,7 +41,7 @@ class SpeakerHelper(assetManager: AssetManager) {
         )
         extractor = SpeakerEmbeddingExtractor(assetManager = assetManager, config = config)
         // 주의: extractor.dim() 호출 금지 — init 직후 native null 역참조로 SIGSEGV 이력 (§13).
-        Log.d(TAG, "화자 모델(3dspeaker ERes2Net) 초기화 완료")
+        Log.d(TAG, "화자 모델(3D-Speaker CAM++) 초기화 완료")
     }
 
     /** 소외 구성원(0발화 화자) 산출용 enrolled 명단 (§4) */

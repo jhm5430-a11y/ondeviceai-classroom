@@ -1,6 +1,7 @@
 package com.example.ondeviceai_teacher_v2
 
 import android.content.Context
+import kr.ondevice.classroom.DeviceSettings
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.Backend
@@ -20,13 +21,44 @@ class ReportAnalysis(private val context: Context,private val progress: (String)
     internal fun selectTranscription(dir: File,source: JSONObject): JSONObject = synchronized(modelLock) { analyze(dir,source,true) }
     internal fun reviewArchivedSummaries(dir: File,source: JSONObject): JSONObject = synchronized(modelLock) { analyze(dir,source,summaryReviewOnly=true) }
     internal fun reviewArchivedEnding(dir: File,source: JSONObject): JSONObject = synchronized(modelLock) { analyze(dir,source,endingReviewOnly=true) }
+    private fun openEngine(): Pair<Engine, String> {
+        val preferGpu = DeviceSettings.read(context).tryGpu
+        fun open(backend: Backend): Engine {
+            val engine = Engine(EngineConfig(
+                modelPath = model(context).absolutePath, backend = backend, maxNumTokens = 4096
+            ))
+            try {
+                engine.initialize()
+                return engine
+            } catch (failure: Throwable) {
+                runCatching { engine.close() }
+                throw failure
+            }
+        }
+        if (preferGpu) {
+            try {
+                return open(Backend.GPU()) to "GPU"
+            } catch (e: Exception) {
+                android.util.Log.w("ReportAnalysis", "GPU 초기화 실패, CPU로 다시 시도", e)
+            } catch (e: LinkageError) {
+                android.util.Log.w("ReportAnalysis", "GPU 라이브러리 로드 실패, CPU로 다시 시도", e)
+            }
+        }
+        progress("E4B 모델 준비 중 · CPU")
+        return open(Backend.CPU()) to "CPU"
+    }
+
     private fun analyze(dir: File,source: JSONObject,transcriptionOnly: Boolean=false,summaryReviewOnly: Boolean=false,endingReviewOnly: Boolean=false): JSONObject {
         require(model(context).isFile) { "E4B 모델을 먼저 가져와 주세요" }
         TeacherSlm.reserveForReport()
-        progress("E4B 모델 준비 중")
-        val engine=try { Engine(EngineConfig(modelPath=model(context).absolutePath,backend=Backend.GPU(),maxNumTokens=4096)) } catch(e: Throwable) { TeacherSlm.releaseReportReservation();throw e }
+        val (engine, backend) = try {
+            progress("E4B 모델 준비 중")
+            openEngine()
+        } catch (failure: Throwable) {
+            TeacherSlm.releaseReportReservation()
+            throw failure
+        }
         try {
-            engine.initialize()
             val cache=File(dir,"analysis_evidence").apply { mkdirs() }
             fun ask(task: String,input: String): String {
                 val prompt="""당신은 교사의 수업 돌아보기를 돕습니다. 아래 기록만 근거로 한국어로 짧고 정확하게 답하세요.
@@ -43,7 +75,7 @@ $input
                 val conversation=engine.createConversation(ConversationConfig(samplerConfig=SamplerConfig(1,1.0,0.0,0),thinkingConfig=ThinkingConfig(enableThinking=false)))
                 val answer=try { conversation.sendMessage(prompt).contents.contents.filterIsInstance<Content.Text>().joinToString("") { it.text }.trim() } finally { conversation.close() }
                 require(answer.isNotBlank()) { "요약 결과가 비어 있습니다" }
-                LessonBundleIO.writeJson(saved,JSONObject().put("prompt",prompt).put("output",answer).put("elapsedMs",System.currentTimeMillis()-start).put("backend","GPU").put("model","Gemma 4 E4B"))
+                LessonBundleIO.writeJson(saved,JSONObject().put("prompt",prompt).put("output",answer).put("elapsedMs",System.currentTimeMillis()-start).put("backend",backend).put("model","Gemma 4 E4B"))
                 return answer
             }
             if(endingReviewOnly)return ReportSummaryReview.reviewEnding(source,::ask,progress)

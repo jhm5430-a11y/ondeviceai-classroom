@@ -3,9 +3,8 @@ package com.example.ondeviceai_v5
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.media.AudioFormat
-import android.media.AudioRecord
-import android.media.MediaRecorder
+import kr.ondevice.classroom.DevicePolicy
+import kr.ondevice.classroom.DeviceSettings
 import android.os.Bundle
 import android.util.Log
 import android.widget.Button
@@ -14,7 +13,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
-import androidx.annotation.RequiresPermission
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
@@ -159,7 +157,8 @@ class MainActivity : AppCompatActivity() {
     private var vadHelper: VadHelper? = null
     private var speakerHelper: SpeakerHelper? = null
     private var sttHelper: SttHelper? = null
-    private var googleStt: GoogleSttHelper? = null   // 구글 온디바이스 STT(파이프) — Moonshine 대체
+    @Volatile private lateinit var devicePolicy: DevicePolicy
+    @Volatile private var googleStt: GoogleSttHelper? = null   // 구글 온디바이스 STT(파이프) — Moonshine 대체
     private val mainExec = java.util.concurrent.Executor { r -> runOnUiThread(r) }
     private var overlapDetector: OverlapDetector? = null
     private var overlapSensor: OverlapSensor? = null   // pyannote 동시발화 센서 (2026-08-24, 판단단 입력)
@@ -197,6 +196,13 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         LessonOutbox.init(this)
         setContentView(R.layout.activity_main)
+        DeviceSettings.fitWindow(this)
+        DeviceSettings.bind(this, findViewById(R.id.btnDevice), student = true, canChange = {
+            !isRecording && !isEnrolling && !finishingLesson && !testRunning
+        }) { policy ->
+            devicePolicy = policy
+            if (modelsReady) showRecognitionMode()
+        }
 
         // 임베더 eager warmup (2026-09-04) — 앱 시작 시 EmbeddingGemma tflite를 미리 로드(콜드 init ~187s는
         // XNNPACK 가중치 pre-packing, 세션 아님·백그라운드). 등록/토론 시작 전에 준비 완료 → 첫 sum90부터
@@ -449,6 +455,7 @@ class MainActivity : AppCompatActivity() {
         renderTeacherLinkState(TeacherLink.connectionState)
         btnTeacherLink.setOnClickListener { toggleTeacherLink() }
         btnTeacherLink.setOnLongClickListener { promptGroupId(); true }
+        findViewById<Button>(R.id.btnTeacherAddress).setOnClickListener { promptTeacherAddress() }
         findViewById<Button>(R.id.btnVoice).setOnClickListener { promptTtsVoice() }
         // 🧪 📇 등록 / ▶️ 대본 버튼은 학생 배포판에서 제거(2026-09-15) — 녹음 재생 경계 문제.
         // runTestEnroll/runTestPlayback 함수 + --ez autoRun 인텐트 경로는 유지(무인 테스트용).
@@ -477,14 +484,16 @@ class MainActivity : AppCompatActivity() {
         else Log.i(TAG, "keygen 단독 모드 — sherpa 파이프라인 로드 skip")
     }
 
+    private fun showRecognitionMode() {
+        val name = if (devicePolicy.useSystemSpeech) "Google 기기 내 인식 우선" else "내장 Moonshine"
+        tvStatus.text = "모델 준비 완료 · $name"
+    }
+
     private fun initModels() {
         runOnUiThread { tvStatus.text = "모델 로딩 중..." }
         try {
             val moonshineDir = ModelAssets.ensureMoonshineModel(this)
             sttHelper = SttHelper(moonshineDir)
-            googleStt = GoogleSttHelper(this, mainExec).also {   // 구글 온디바이스 STT(파이프 주입)
-                it.onSttStall = { RuleEngineHolder.onSttStall() }   // 스톨 리셋 → 교사 진동알림 + 개입 홀드 (2026-08-26)
-            }
             vadHelper = VadHelper(assets)
             val spk = SpeakerHelper(assets)
             speakerHelper = spk
@@ -496,7 +505,7 @@ class MainActivity : AppCompatActivity() {
             csvLoggerSmart = UtteranceCsvLogger(this, "utterance_smart.csv")
             modelsReady = true
             runOnUiThread {
-                tvStatus.text = "✅ 모델 준비 완료 (STT=구글 온디바이스) — 학생 등록 후 세션 시작"
+                showRecognitionMode()
                 tvCsvPath.text = "CSV: fixed/smart 2종 (${csvLoggerFixed?.file?.parent})"
             }
         } catch (e: Exception) {
@@ -874,6 +883,11 @@ class MainActivity : AppCompatActivity() {
         if (!modelsReady) return
         if (isEnrolling) return
 
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), PERMISSION_REQ)
+            return
+        }
+
         // 슬롯에 이미 다른 이름이 등록돼 있으면 교체 대상으로 기억 — 재등록 시 명단이
         // 4명을 넘어 증식하던 문제(9월 파일럿 유령 재등록 → 소외 오탐) 수정 (2026-09-27)
         val prevName = enrolledNameAtSlot(slot)
@@ -930,28 +944,19 @@ class MainActivity : AppCompatActivity() {
     @android.annotation.SuppressLint("MissingPermission")
     private fun startEnrollOnlyCapture() {
         thread(name = "enroll-only-capture") {
-            val minBuf = AudioRecord.getMinBufferSize(
-                SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT
-            )
-            val rec = try {
-                AudioRecord(
-                    MediaRecorder.AudioSource.MIC, SAMPLE_RATE,
-                    AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT,
-                    maxOf(minBuf, FRAME_SIZE * 4)
-                ).also { it.startRecording() }
-            } catch (e: Exception) {
-                Log.e(TAG, "등록 전용 캡처 시작 실패: $e")
-                runOnUiThread { tvStatus.text = "❌ 마이크 사용 불가 — 등록 실패" }
-                isEnrolling = false
-                return@thread
+            try {
+                ClassroomMic.open(SAMPLE_RATE, FRAME_SIZE, devicePolicy.preferPcm16).use { mic ->
+                    val frame = FloatArray(FRAME_SIZE)
+                    while (isEnrolling && !isRecording) {
+                        val n = mic.read(frame)
+                        synchronized(enrollLock) { for (i in 0 until n) enrollBuffer.add(frame[i]) }
+                    }
+                }
+            } catch (e: RuntimeException) {
+                Log.e(TAG, "등록 전용 캡처 실패", e)
+                synchronized(enrollLock) { enrollBuffer.clear() }
+                runOnUiThread { tvStatus.text = "마이크 연결과 권한을 확인해 주세요." }
             }
-            val frame = FloatArray(FRAME_SIZE)
-            while (isEnrolling && !isRecording) {
-                val n = rec.read(frame, 0, FRAME_SIZE, AudioRecord.READ_BLOCKING)
-                if (n > 0) synchronized(enrollLock) { for (i in 0 until n) enrollBuffer.add(frame[i]) }
-            }
-            runCatching { rec.stop(); rec.release() }
-            Log.d(TAG, "등록 전용 캡처 종료")
         }
     }
 
@@ -1257,6 +1262,36 @@ class MainActivity : AppCompatActivity() {
     // ─── 교사 대시보드 연결 (수동 토글) ──────────────────────────
 
     private var teacherLinkOn = false
+    private var directAddress: Pair<String, Int>? = null
+
+    private fun promptTeacherAddress() {
+        if (teacherLinkOn) {
+            tvStatus.text = "연결을 끊은 뒤 교사 주소를 변경해 주세요."
+            return
+        }
+        val input = EditText(this).apply {
+            hint = "192.168.0.12:45000"
+            isSingleLine = true
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("교사 대시보드에 직접 연결")
+            .setMessage("자동 검색이 어려울 때 같은 네트워크에 있는 교수자 화면의 IP 주소와 포트를 입력하세요.")
+            .setView(input)
+            .setNegativeButton("취소", null)
+            .setPositiveButton("연결", null)
+            .show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val address = ClassroomAddress.parse(input.text.toString())
+            if (address == null) {
+                input.error = "교실 내부 IP 주소와 포트를 확인하세요."
+                return@setOnClickListener
+            }
+            directAddress = address
+            dialog.dismiss()
+            toggleTeacherLink()
+        }
+    }
 
     private fun renderTeacherLinkState(state: TeacherLink.ConnectionState) {
         val (text, color) = when (state) {
@@ -1270,6 +1305,7 @@ class MainActivity : AppCompatActivity() {
         }
         tvTeacherLinkStatus.text = text
         tvTeacherLinkStatus.setTextColor(ContextCompat.getColor(this, color))
+        findViewById<Button>(R.id.btnTeacherAddress).isEnabled = !teacherLinkOn
         btnTeacherLink.text = if (teacherLinkOn) "📡 연결 끊기 · $groupId" else "📡 교사 연결 · $groupId"
     }
 
@@ -1291,7 +1327,7 @@ class MainActivity : AppCompatActivity() {
                     .edit().putString("group_id", gid).apply()
                 if (teacherLinkOn) {   // 새 ID로 재접속해 교사 쪽에 새 모둠으로 등록
                     TeacherLink.stop()
-                    TeacherLink.start(this, groupId)
+                    TeacherLink.start(this, groupId, directAddress)
                     TeacherLink.sendHello(speakerHelper?.enrolledNames() ?: emptyList(),
                         RuleEngineHolder.topicTitle.ifBlank { KeywordFixer.keywords().joinToString(" · ") })
                 }
@@ -1309,13 +1345,14 @@ class MainActivity : AppCompatActivity() {
     private fun toggleTeacherLink() {
         teacherLinkOn = !teacherLinkOn
         if (teacherLinkOn) {
-            TeacherLink.start(this, groupId)
+            TeacherLink.start(this, groupId, directAddress)
             TeacherLink.sendHello(speakerHelper?.enrolledNames() ?: emptyList(),
                 RuleEngineHolder.topicTitle.ifBlank { KeywordFixer.keywords().joinToString(" · ") })
             RuleEngineHolder.reportReadyState()   // 연결 시점 최신 준비 상태(Shizuku 포함) 송신 (2026-09-15)
-            tvStatus.text = "📡 교사 대시보드 탐색 중... (같은 Wi-Fi)"
+            tvStatus.text = if (directAddress == null) "교사 대시보드 탐색 중" else "교사 주소에 연결 중"
         } else {
             TeacherLink.stop()
+            directAddress = null
             tvStatus.text = "📡 교사 대시보드 연결 해제"
         }
         renderTeacherLinkState(TeacherLink.connectionState)
@@ -1356,17 +1393,40 @@ class MainActivity : AppCompatActivity() {
                 scrollEvents.post { scrollEvents.fullScroll(ScrollView.FOCUS_DOWN) }
             }
         }
-        RuleEngineHolder.startSession(this, speakerHelper?.enrolledNames() ?: emptyList(), sessionId)
+        RuleEngineHolder.startSession(
+            this, speakerHelper?.enrolledNames() ?: emptyList(), sessionId, silentReplay = replaySamples != null
+        )
         refreshVerifyButtons()   // 🎤 세션 시작 = 음성확인 초기화 → 확인 버튼 파랑 복귀 (2026-09-15)
         // 🏁 최종요약 전 파이프라인 정지 훅 (2026-09-07) — 캡처·STT·임베더 내리고 4B 로드 여유 확보
         RuleEngineHolder.quiesceSink = { done -> runOnUiThread { finishLessonDelivery(done) } }
         TopicSlm.startSession(this, sessionId)   // sLM 주제흐름 계측 (실험 전용 — 모델 없으면 자동 비활성)
         TopicEmbedder.startSession(this)         // 임베딩 기반 주제관리 (모델 없으면 사전 매칭 폴백, 2026-09-03)
         overlapSensor?.startSession(getExternalFilesDir("logs") ?: filesDir, sessionId)   // pyannote 중첩 센서
-        googleStt?.onSessionStart()              // AiAi 선제 리셋 타이머 시작 (8분 침묵정렬/12분 하드캡)
+        googleStt?.release()
+        googleStt = if (devicePolicy.useSystemSpeech) GoogleSttHelper(this, mainExec).apply {
+            onSttStall = { RuleEngineHolder.onSttStall() }
+            onSessionStart()
+        } else null
         // 교사 대시보드 링크는 자동 연결하지 않음 — 📡 버튼으로만 (미연결 시 send류는 조용히 no-op)
 
-        captureThread = thread { captureLoop() }
+        val capturingSession = sessionId
+        captureThread = thread(name = "classroom-capture") {
+            try {
+                val mic = if (replaySamples == null) {
+                    ClassroomMic.open(SAMPLE_RATE, FRAME_SIZE, devicePolicy.preferPcm16)
+                } else null
+                mic.use { captureLoop(it) }
+            } catch (e: RuntimeException) {
+                Log.e(TAG, "음성 캡처 중단", e)
+                runOnUiThread {
+                    if (!isDestroyed && isRecording && capturingSession == sessionId) {
+                        stopSession()
+                    }
+                    android.widget.Toast.makeText(this, "마이크 연결과 오디오 입력 권한을 확인해 주세요.",
+                        android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+        }
     }
 
     /** ▶ 수업 시작 신호가 왔는데 이미 세션 진행 중 — 기존 세션을 닫고 새 세션으로 재시작 (2026-09-27).
@@ -1424,8 +1484,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    @RequiresPermission(Manifest.permission.RECORD_AUDIO)
-    private fun captureLoop() {
+    private fun captureLoop(audioRecord: ClassroomMic?) {
         if (!modelsReady) {
             runOnUiThread { tvStatus.text = "❌ 모델 미초기화" }
             return
@@ -1434,16 +1493,6 @@ class MainActivity : AppCompatActivity() {
         // 🔇 무음 파일주입 모드: replaySamples가 있으면 마이크 대신 그 PCM을 프레임 단위로 투입
         val replay = replaySamples
         var replayPos = 0
-        val audioRecord: AudioRecord? = if (replay == null) {
-            val minBuf = AudioRecord.getMinBufferSize(
-                SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT
-            )
-            AudioRecord(
-                MediaRecorder.AudioSource.MIC, SAMPLE_RATE,
-                AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT,
-                maxOf(minBuf, FRAME_SIZE * 4)
-            ).also { it.startRecording() }
-        } else null
         vadHelper?.reset()   // 침묵감지 VAD 스트림 타임라인 초기화 (캡처 스레드 단독 §5-2)
 
         // 세션 전체 연속 녹음 (파일 스트리밍, RAM 부담 없음) — 파일주입 모드는 원본이 이미 있어 생략
@@ -1548,154 +1597,154 @@ class MainActivity : AppCompatActivity() {
         var uiSpeaking = false
         var silentSinceMs = 0L   // AiAi 선제 리셋용 침묵 시작 시각 (0 = 침묵 아님)
 
-        while (isRecording) {
-            val n = if (replay != null) {
-                if (replayPos >= replay.size) break   // 파일 끝 → 루프 종료 후 최종 flush
-                // 백프레셔: 처리 큐가 차면 드롭 대신 대기 (무음이라 실시간 제약 없음 → 드롭 0)
-                while (isRecording && pendingUtterances.get() >= maxPendingUtterances - 1) Thread.sleep(15)
-                val cnt = minOf(FRAME_SIZE, replay.size - replayPos)
-                System.arraycopy(replay, replayPos, frame, 0, cnt); replayPos += cnt
-                cnt
-            } else {
-                audioRecord!!.read(frame, 0, FRAME_SIZE, AudioRecord.READ_BLOCKING)
-            }
-            if (n <= 0) continue
-            frameCount++
-            totalSamples += n
-
-            if(!RecordingPolicy.allowed() && recorder!=null) { recorder?.finalizeAndClose();recorder=null }
-            recorder?.write(frame, n)   // 전체 세션 녹음 (등록 구간 포함)
-
-            // AI 개입 TTS가 태블릿 스피커에서 마이크로 되먹임되면 STT가 AI 멘트를
-            // 학생 발화로 기록하고 다음 개입을 재유발한다. TTS 재생 중과 종료 후 0.4초
-            // 잔향 구간은 세션 원본에만 남기고 분석 파이프라인에서 제외한다.
-            if (RuleEngineHolder.isTtsAudioSuppressed()) {
-                speechBuf.clear(); silenceCount = 0; preBuffer.clear()
-                bufEpoch++; lastLiveLen = 0
-                silentSinceMs = 0L   // TTS 재생 중은 침묵 아님 (선제 리셋 정렬 제외)
-                continue
-            }
-
-            var sumSq = 0f
-            for (i in 0 until n) sumSq += frame[i] * frame[i]
-            val rms = sqrt(sumSq / n)
-            val isSpeech = rms > VOLUME_SPEECH_THRESHOLD   // UI 표시 전용
-            // 침묵감지·세그먼테이션 모두 VAD(말소리 분류) 기준 (2026-08-24 — 8/5 '다음 카드' 실행).
-            // RMS는 부스럭·숨소리를 상시 통과시켜 침묵을 못 보고(8/5 실측), 실인원 밀집 대화에선
-            // 발화 절반을 유실시킴(8/21 실측 회수 22~52%). "조용함"이 아니라 "말이 없음"으로 판정.
-            val vadSpeech = vadHelper?.acceptAndDetect(if (n == FRAME_SIZE) frame else frame.copyOf(n)) ?: isSpeech
-            RuleEngineHolder.engine?.onAudioFrame(rms, vadSpeech)   // 판단단 침묵·볼륨 추적 (경량)
-
-            // ── SNR(마이크 음질) 갱신 — 학생 대시보드 표시용 (등록/TTS 구간 제외) ──
-            if (!isEnrolling) {
-                if (vadSpeech) {
-                    // 발화 프레임 → 신호 레벨 EMA
-                    snrSignalRms = if (snrSignalRms <= 0f) rms else 0.9f * snrSignalRms + 0.1f * rms
+        try {
+            while (isRecording) {
+                val n = if (replay != null) {
+                    if (replayPos >= replay.size) break   // 파일 끝 → 루프 종료 후 최종 flush
+                    // 백프레셔: 처리 큐가 차면 드롭 대신 대기 (무음이라 실시간 제약 없음 → 드롭 0)
+                    while (isRecording && pendingUtterances.get() >= maxPendingUtterances - 1) Thread.sleep(15)
+                    val cnt = minOf(FRAME_SIZE, replay.size - replayPos)
+                    System.arraycopy(replay, replayPos, frame, 0, cnt); replayPos += cnt
+                    cnt
                 } else {
-                    // 비발화 프레임 → 소음 바닥: 아래로 빠르게, 위로 천천히 추적
-                    snrNoiseFloor = if (rms < snrNoiseFloor) 0.9f * snrNoiseFloor + 0.1f * rms
-                                    else 0.995f * snrNoiseFloor + 0.005f * rms
+                    audioRecord!!.read(frame)
                 }
-                if (snrSignalRms > 0f) {
-                    val snr = 20f * log10((snrSignalRms / max(snrNoiseFloor, 1e-5f)).toDouble()).toFloat()
-                    RuleEngineHolder.audioSnrDb = snr.coerceIn(0f, 60f)
-                }
-            }
-            // pyannote 중첩 센서 — 등록 중 제외 (feed 공백은 센서가 불연속으로 감지해 창 리셋)
-            if (!isEnrolling) overlapSensor?.feed(frame, n, totalSamples, vadSpeech)
+                if (n <= 0) continue
+                frameCount++
+                totalSamples += n
 
-            // 침묵감지 v3 하이브리드 (2026-09-10) — 오디오 클럭(캡처 위치) + VAD 실시간 발화 위치를 판단단에
-            // 전달. 침묵을 처리 파이프라인(STT·화자분석) 지연과 분리 (RuleEngine 침묵 v3 참조).
-            if (!isEnrolling) RuleEngineHolder.engine?.let { eng ->
-                val audioMs = totalSamples * 1000L / SAMPLE_RATE
-                eng.audioClockMs = audioMs
-                if (vadSpeech) eng.lastVadVoiceMs = audioMs
-            }
+                if(!RecordingPolicy.allowed() && recorder!=null) { recorder?.finalizeAndClose();recorder=null }
+                recorder?.write(frame, n)   // 전체 세션 녹음 (등록 구간 포함)
 
-            // AiAi 선제 리셋 — 침묵(RMS 조용 + VAD 무발화 + 세그 버퍼 없음) 지속시간을 전달.
-            // 하드캡(12분) 판정 위해 매 프레임 호출 (내부 가드 경량 — GoogleSttHelper 참조)
-            if (isSpeech || vadSpeech || speechBuf.isNotEmpty() || isEnrolling) silentSinceMs = 0L
-            else if (silentSinceMs == 0L) silentSinceMs = System.currentTimeMillis()
-            googleStt?.maybePreventiveReset(
-                if (silentSinceMs == 0L) 0L else System.currentTimeMillis() - silentSinceMs
-            )
-            if (frameCount % 4 == 0L) {
-                val nowWall = System.currentTimeMillis()
-                if (nowWall - segRateWinStart >= 60_000) {
-                    if (segEmitted > 30) Log.w(TAG, "⚠️ 세그 배출률 ${segEmitted}/분 — 백로그 주의 (SILENCE_TRIGGER 상향 검토)")
-                    else Log.i(TAG, "세그 배출률 ${segEmitted}/분")
-                    segEmitted = 0; segRateWinStart = nowWall
+                // AI 개입 TTS가 태블릿 스피커에서 마이크로 되먹임되면 STT가 AI 멘트를
+                // 학생 발화로 기록하고 다음 개입을 재유발한다. TTS 재생 중과 종료 후 0.4초
+                // 잔향 구간은 세션 원본에만 남기고 분석 파이프라인에서 제외한다.
+                if (replay == null && RuleEngineHolder.isTtsAudioSuppressed()) {
+                    speechBuf.clear(); silenceCount = 0; preBuffer.clear()
+                    bufEpoch++; lastLiveLen = 0
+                    silentSinceMs = 0L   // TTS 재생 중은 침묵 아님 (선제 리셋 정렬 제외)
+                    continue
                 }
-                val speakingNow = isSpeech
-                val rmsNow = rms
-                runOnUiThread {
-                    tvVolume.text = "RMS: ${"%.4f".format(rmsNow)}"
-                    if (speakingNow != uiSpeaking) {
-                        uiSpeaking = speakingNow
-                        tvSpeaking.text = if (speakingNow) "🔴 말하는 중" else "⚪ 조용"
+
+                var sumSq = 0f
+                for (i in 0 until n) sumSq += frame[i] * frame[i]
+                val rms = sqrt(sumSq / n)
+                val isSpeech = rms > VOLUME_SPEECH_THRESHOLD   // UI 표시 전용
+                // 침묵감지·세그먼테이션 모두 VAD(말소리 분류) 기준 (2026-08-24 — 8/5 '다음 카드' 실행).
+                // RMS는 부스럭·숨소리를 상시 통과시켜 침묵을 못 보고(8/5 실측), 실인원 밀집 대화에선
+                // 발화 절반을 유실시킴(8/21 실측 회수 22~52%). "조용함"이 아니라 "말이 없음"으로 판정.
+                val vadSpeech = vadHelper?.acceptAndDetect(if (n == FRAME_SIZE) frame else frame.copyOf(n)) ?: isSpeech
+                RuleEngineHolder.engine?.onAudioFrame(rms, vadSpeech)   // 판단단 침묵·볼륨 추적 (경량)
+
+                // ── SNR(마이크 음질) 갱신 — 학생 대시보드 표시용 (등록/TTS 구간 제외) ──
+                if (!isEnrolling) {
+                    if (vadSpeech) {
+                        // 발화 프레임 → 신호 레벨 EMA
+                        snrSignalRms = if (snrSignalRms <= 0f) rms else 0.9f * snrSignalRms + 0.1f * rms
+                    } else {
+                        // 비발화 프레임 → 소음 바닥: 아래로 빠르게, 위로 천천히 추적
+                        snrNoiseFloor = if (rms < snrNoiseFloor) 0.9f * snrNoiseFloor + 0.1f * rms
+                                        else 0.995f * snrNoiseFloor + 0.005f * rms
+                    }
+                    if (snrSignalRms > 0f) {
+                        val snr = 20f * log10((snrSignalRms / max(snrNoiseFloor, 1e-5f)).toDouble()).toFloat()
+                        RuleEngineHolder.audioSnrDb = snr.coerceIn(0f, 60f)
+                    }
+                }
+                // pyannote 중첩 센서 — 등록 중 제외 (feed 공백은 센서가 불연속으로 감지해 창 리셋)
+                if (!isEnrolling) overlapSensor?.feed(frame, n, totalSamples, vadSpeech)
+
+                // 침묵감지 v3 하이브리드 (2026-09-10) — 오디오 클럭(캡처 위치) + VAD 실시간 발화 위치를 판단단에
+                // 전달. 침묵을 처리 파이프라인(STT·화자분석) 지연과 분리 (RuleEngine 침묵 v3 참조).
+                if (!isEnrolling) RuleEngineHolder.engine?.let { eng ->
+                    val audioMs = totalSamples * 1000L / SAMPLE_RATE
+                    eng.audioClockMs = audioMs
+                    if (vadSpeech) eng.lastVadVoiceMs = audioMs
+                }
+
+                // AiAi 선제 리셋 — 침묵(RMS 조용 + VAD 무발화 + 세그 버퍼 없음) 지속시간을 전달.
+                // 하드캡(12분) 판정 위해 매 프레임 호출 (내부 가드 경량 — GoogleSttHelper 참조)
+                if (isSpeech || vadSpeech || speechBuf.isNotEmpty() || isEnrolling) silentSinceMs = 0L
+                else if (silentSinceMs == 0L) silentSinceMs = System.currentTimeMillis()
+                googleStt?.maybePreventiveReset(
+                    if (silentSinceMs == 0L) 0L else System.currentTimeMillis() - silentSinceMs
+                )
+                if (frameCount % 4 == 0L) {
+                    val nowWall = System.currentTimeMillis()
+                    if (nowWall - segRateWinStart >= 60_000) {
+                        if (segEmitted > 30) Log.w(TAG, "⚠️ 세그 배출률 ${segEmitted}/분 — 백로그 주의 (SILENCE_TRIGGER 상향 검토)")
+                        else Log.i(TAG, "세그 배출률 ${segEmitted}/분")
+                        segEmitted = 0; segRateWinStart = nowWall
+                    }
+                    val speakingNow = isSpeech
+                    val rmsNow = rms
+                    runOnUiThread {
+                        tvVolume.text = "RMS: ${"%.4f".format(rmsNow)}"
+                        if (speakingNow != uiSpeaking) {
+                            uiSpeaking = speakingNow
+                            tvSpeaking.text = if (speakingNow) "🔴 말하는 중" else "⚪ 조용"
+                        }
+                    }
+                }
+
+                // 등록 중: 등록 버퍼만 채우고 발화 감지는 멈춤 (세그먼트 버림)
+                if (isEnrolling) {
+                    synchronized(enrollLock) {
+                        for (i in 0 until n) enrollBuffer.add(frame[i])
+                    }
+                    speechBuf.clear(); silenceCount = 0; preBuffer.clear()
+                    bufEpoch++; lastLiveLen = 0
+                    continue
+                }
+
+                if (vadSpeech) {
+                    // 발화 시작 순간 → 프리버퍼(직전 ~0.5s) 먼저 합쳐 첫음절 보존
+                    if (speechBuf.isEmpty() && preBuffer.isNotEmpty()) {
+                        for (pre in preBuffer) for (v in pre) speechBuf.add(v)
+                        preBuffer.clear()
+                    }
+                    silenceCount = 0
+                    for (i in 0 until n) speechBuf.add(frame[i])
+                    // 실시간 전환컷 ①: 도착한 분석 결과를 epoch 일치 시에만 적용
+                    val lr = liveCutResult.getAndSet(-1L)
+                    if (lr >= 0 && (lr ushr 32).toInt() == bufEpoch) {
+                        emitAtPoint((lr and 0xFFFFFFFFL).toInt())
+                    }
+                    // 실시간 전환컷 ②: 버퍼 끝 4s 스냅샷을 0.5s 성장마다 분석 제출 (진행 중이면 스킵)
+                    if (speechBuf.size >= LIVE_CUT_MIN_BUF &&
+                        speechBuf.size - lastLiveLen >= LIVE_CUT_INTERVAL &&
+                        !liveCutPending.get()
+                    ) {
+                        lastLiveLen = speechBuf.size
+                        val tailLen = minOf(speechBuf.size, LIVE_ANALYZE_TAIL)
+                        val off = speechBuf.size - tailLen
+                        val snap = FloatArray(tailLen) { speechBuf[off + it] }
+                        submitLiveCutAnalysis(snap, off, bufEpoch)
+                    }
+                    // 휴지 없는 장발화: 상한 도달 시 저점(단어 틈)에서 딥컷 배출 (RAM·STT 길이 보호)
+                    if (speechBuf.size >= MAX_SPEECH_SAMPLES_HARD) emitAtDip()
+                } else {
+                    if (speechBuf.isNotEmpty()) {
+                        // 발화 끝자락 침묵도 어미 보존 위해 같이 담음
+                        silenceCount++
+                        for (i in 0 until n) speechBuf.add(frame[i])
+                        if (silenceCount >= SILENCE_TRIGGER) emit()
+                    } else {
+                        // 침묵 중 → 프리버퍼 링 유지
+                        preBuffer.addLast(frame.copyOf(n))
+                        if (preBuffer.size > PRE_BUFFER_FRAMES) preBuffer.removeFirst()
+                        // (구 5분 주기 recognizer-only 선제 재생성은 하드 사망에 무효 실측 →
+                        //  AiAi 선제 리셋(maybePreventiveReset, 위 프레임 공통부)으로 대체됨)
                     }
                 }
             }
 
-            // 등록 중: 등록 버퍼만 채우고 발화 감지는 멈춤 (세그먼트 버림)
-            if (isEnrolling) {
-                synchronized(enrollLock) {
-                    for (i in 0 until n) enrollBuffer.add(frame[i])
-                }
-                speechBuf.clear(); silenceCount = 0; preBuffer.clear()
-                bufEpoch++; lastLiveLen = 0
-                continue
-            }
-
-            if (vadSpeech) {
-                // 발화 시작 순간 → 프리버퍼(직전 ~0.5s) 먼저 합쳐 첫음절 보존
-                if (speechBuf.isEmpty() && preBuffer.isNotEmpty()) {
-                    for (pre in preBuffer) for (v in pre) speechBuf.add(v)
-                    preBuffer.clear()
-                }
-                silenceCount = 0
-                for (i in 0 until n) speechBuf.add(frame[i])
-                // 실시간 전환컷 ①: 도착한 분석 결과를 epoch 일치 시에만 적용
-                val lr = liveCutResult.getAndSet(-1L)
-                if (lr >= 0 && (lr ushr 32).toInt() == bufEpoch) {
-                    emitAtPoint((lr and 0xFFFFFFFFL).toInt())
-                }
-                // 실시간 전환컷 ②: 버퍼 끝 4s 스냅샷을 0.5s 성장마다 분석 제출 (진행 중이면 스킵)
-                if (speechBuf.size >= LIVE_CUT_MIN_BUF &&
-                    speechBuf.size - lastLiveLen >= LIVE_CUT_INTERVAL &&
-                    !liveCutPending.get()
-                ) {
-                    lastLiveLen = speechBuf.size
-                    val tailLen = minOf(speechBuf.size, LIVE_ANALYZE_TAIL)
-                    val off = speechBuf.size - tailLen
-                    val snap = FloatArray(tailLen) { speechBuf[off + it] }
-                    submitLiveCutAnalysis(snap, off, bufEpoch)
-                }
-                // 휴지 없는 장발화: 상한 도달 시 저점(단어 틈)에서 딥컷 배출 (RAM·STT 길이 보호)
-                if (speechBuf.size >= MAX_SPEECH_SAMPLES_HARD) emitAtDip()
-            } else {
-                if (speechBuf.isNotEmpty()) {
-                    // 발화 끝자락 침묵도 어미 보존 위해 같이 담음
-                    silenceCount++
-                    for (i in 0 until n) speechBuf.add(frame[i])
-                    if (silenceCount >= SILENCE_TRIGGER) emit()
-                } else {
-                    // 침묵 중 → 프리버퍼 링 유지
-                    preBuffer.addLast(frame.copyOf(n))
-                    if (preBuffer.size > PRE_BUFFER_FRAMES) preBuffer.removeFirst()
-                    // (구 5분 주기 recognizer-only 선제 재생성은 하드 사망에 무효 실측 →
-                    //  AiAi 선제 리셋(maybePreventiveReset, 위 프레임 공통부)으로 대체됨)
-                }
-            }
+            // 세션 종료 — 버퍼에 남은 마지막 발화 flush
+            if (!isEnrolling) emit()
+        } finally {
+            val recPath = recorder?.finalizeAndClose()
+            if (recPath != null) runOnUiThread { tvCsvPath.text = "녹음: $recPath" }
         }
-
-        // 세션 종료 — 버퍼에 남은 마지막 발화 flush
-        if (!isEnrolling) emit()
-
-        audioRecord?.stop()
-        audioRecord?.release()
-        val recPath = recorder?.finalizeAndClose()
-        if (recPath != null) runOnUiThread { tvCsvPath.text = "녹음: $recPath" }
         Log.d(TAG, "캡처 루프 종료")
 
         // 🔇 파일주입 완료 — 처리 큐 배수(CSV 완전 기록) 후 세션 정리
@@ -1995,9 +2044,14 @@ class MainActivity : AppCompatActivity() {
                     // 우선 절단, 잔여 장구간만 6s 저점 분할. 각 조각이 단일 화자 turn이 되어
                     // 경계 발화 유실이 줄어든다 (등록 전이거나 윈도우 부족 시 기존 저점 분할 폴백)
                     val (spkNames, winAll) = spk.analyzeWindowsAll(audio, SLIDE_WIN_SAMPLES, SLIDE_HOP_SAMPLES)
+                    // VAD appends up to four quiet frames (128 ms). Feeding that tail to
+                    // Moonshine as a second, overlapping utterance can invent words.
+                    // Keep actual speaker-change boundaries and the system STT limit.
+                    val sttLimit = if (googleStt == null && audio.size <= MAX_STT_SAMPLES + SILENCE_TRIGGER * FRAME_SIZE)
+                        maxOf(MAX_STT_SAMPLES, audio.size) else MAX_STT_SAMPLES
                     val pts = if (winAll.size >= SMART_PERSIST + 1)
-                        cutPointsSpeaker(audio, spkNames, winAll, MAX_STT_SAMPLES)
-                    else cutPointsFixed(audio, MAX_STT_SAMPLES)
+                        cutPointsSpeaker(audio, spkNames, winAll, sttLimit)
+                    else cutPointsFixed(audio, sttLimit)
                     if (pts.size > 2) Log.d(TAG, "발화 분할: ${pts.size - 1}개 (전환점 절단)")
                     processStrategy(fromSamples, audio, pts, emptyList(), sid, stt, spk, ls, "S")
                 } catch (e: Exception) {
@@ -2040,9 +2094,18 @@ class MainActivity : AppCompatActivity() {
     ) {
         if (chunk.size < MIN_SPEECH_SAMPLES) return
         // STT = 구글 온디바이스(파이프) 우선, 없으면 Moonshine 폴백. ECAPA와 병렬(§5-2)
-        val g = googleStt
         val sttFuture = sttExecutor.submit(Callable {
-            if (g != null) g.transcribe(chunk, SAMPLE_RATE) else stt.transcribe(chunk)
+            val google = googleStt ?: return@Callable stt.transcribe(chunk)
+            try {
+                google.transcribe(chunk, SAMPLE_RATE)
+            } catch (failure: IllegalStateException) {
+                Log.w(TAG, "내장 Moonshine으로 전환", failure)
+                google.onSessionStop()
+                google.release()
+                googleStt = null
+                runOnUiThread { tvStatus.text = "기기 인식 서비스 연결 실패 · 내장 Moonshine 사용 중" }
+                stt.transcribe(chunk)
+            }
         })
         val (speakerId, score) = spk.identify(chunk)
         val isOv = ovMs >= OVERLAP_MIN_MS && ovRegion != null

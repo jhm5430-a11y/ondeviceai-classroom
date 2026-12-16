@@ -10,6 +10,7 @@
 
     <!-- 본문: 좌 요약 패널 + 우 모둠 카드 그리드 -->
     <LinearLayout
+        android:id="@+id/dashboardBody"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
@@ -17,6 +18,7 @@
 
     <!-- ── 좌측 요약 패널 — 창/작은 높이에서 하단 패널(활동단계 보드) 잘림 방지: 스크롤 래핑 (2026-08-26) ── -->
     <ScrollView
+        android:id="@+id/dashboardControls"
         android:layout_width="330dp"
         android:layout_height="match_parent"
         android:scrollbars="none"
@@ -63,6 +65,16 @@
             android:textColor="#8AA0B4"
             android:textSize="12sp"
             android:paddingBottom="10dp" />
+
+        <Button
+            android:id="@+id/btnDevice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:backgroundTint="#DDEDEB"
+            android:textAllCaps="false"
+            android:textColor="#175451"
+            android:textSize="14sp" />
 
         <Button
             android:id="@+id/btnStartAll"

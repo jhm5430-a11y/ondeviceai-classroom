@@ -71,7 +71,7 @@ object TeacherLink {
         message?.let { statusSink?.invoke(it) }
     }
 
-    fun start(context: Context, gid: String) {
+    fun start(context: Context, gid: String, address: Pair<String, Int>? = null) {
         if (running) return
         running = true
         LessonOutbox.init(context)
@@ -81,8 +81,18 @@ object TeacherLink {
             ?.takeIf { it.isNotBlank() } ?: "unknown"
         deviceName = listOf(Build.MANUFACTURER, Build.MODEL)
             .filter { it.isNotBlank() }.distinct().joinToString(" ").ifBlank { "Android 태블릿" }
+        val myGen = ++generation
+        hostPort = address
+        if (address == null) {
+            discover(context.applicationContext, myGen)
+        } else {
+            publishState(ConnectionState.FOUND, "교사 대시보드에 연결 중")
+        }
+        thread(name = "teacher-link") { sendLoop(myGen) }
+    }
+
+    private fun discover(app: Context, myGen: Int) {
         publishState(ConnectionState.SEARCHING, "교사 대시보드 탐색 중... (같은 Wi-Fi)")
-        val app = context.applicationContext
 
         // NSD 발견 (일부 기기는 멀티캐스트 락 필요)
         try {
@@ -94,16 +104,18 @@ object TeacherLink {
             nsd = app.getSystemService(Context.NSD_SERVICE) as NsdManager
             discovery = object : NsdManager.DiscoveryListener {
                 override fun onServiceFound(s: NsdServiceInfo) {
-                    if (!s.serviceType.startsWith("_kerisdash")) return
+                    if (myGen != generation || !s.serviceType.startsWith("_kerisdash")) return
                     @Suppress("DEPRECATION")
                     nsd?.resolveService(s, object : NsdManager.ResolveListener {
                         override fun onServiceResolved(r: NsdServiceInfo) {
+                            if (myGen != generation) return
                             val host = r.host?.hostAddress ?: return
                             hostPort = host to r.port
                             Log.i(TAG, "교사 대시보드 발견: $host:${r.port}")
                             publishState(ConnectionState.FOUND, "교사 대시보드 발견 ($host)")
                         }
                         override fun onResolveFailed(i: NsdServiceInfo, err: Int) {
+                            if (myGen != generation) return
                             Log.w(TAG, "resolve 실패 $err")
                             publishState(ConnectionState.SEARCHING, "교사 대시보드 탐색 중... (같은 Wi-Fi)")
                         }
@@ -113,6 +125,7 @@ object TeacherLink {
                 override fun onDiscoveryStarted(t: String) { Log.i(TAG, "NSD 탐색 시작") }
                 override fun onDiscoveryStopped(t: String) {}
                 override fun onStartDiscoveryFailed(t: String, err: Int) {
+                    if (myGen != generation) return
                     Log.e(TAG, "탐색 시작 실패 $err")
                     publishState(ConnectionState.ERROR, "교사 대시보드 탐색 실패 ($err)")
                 }
@@ -123,9 +136,6 @@ object TeacherLink {
             Log.e(TAG, "NSD 초기화 실패", e)
             publishState(ConnectionState.ERROR, "교사 대시보드 탐색 초기화 실패")
         }
-
-        val myGen = ++generation
-        thread(name = "teacher-link") { sendLoop(myGen) }
     }
 
     private fun sendLoop(myGen: Int) {
@@ -134,8 +144,10 @@ object TeacherLink {
             if (hp == null) { Thread.sleep(1000); continue }
             var socket: Socket? = null
             try {
-                val connectedSocket = Socket().apply { connect(InetSocketAddress(hp.first, hp.second), 3000) }
+                val connectedSocket = Socket()
                 socket = connectedSocket
+                connectedSocket.connect(InetSocketAddress(hp.first, hp.second), 3000)
+                if (generation != myGen) break
                 activeSocket = connectedSocket   // stop()이 즉시 닫아 블로킹 read/poll을 깨울 수 있게
                 val w = OutputStreamWriter(connectedSocket.getOutputStream(), Charsets.UTF_8)
                 val reader = BufferedReader(InputStreamReader(connectedSocket.getInputStream(), Charsets.UTF_8))
@@ -143,9 +155,9 @@ object TeacherLink {
                 publishState(ConnectionState.PENDING, "교사 대시보드 승인 대기 중")
                 thread(name = "teacher-link-reply") {
                     try {
-                        while (running && !connectedSocket.isClosed) {
+                        while (running && myGen == generation && !connectedSocket.isClosed) {
                             val line = reader.readLine() ?: break
-                            handleReply(line)
+                            if (myGen == generation) handleReply(line)
                         }
                     } catch (e: Exception) {
                         if (running) Log.d(TAG, "교사 응답 수신 종료: $e")
@@ -178,11 +190,13 @@ object TeacherLink {
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "연결 끊김/실패: $e — 5초 후 재시도")
-                if (running) publishState(ConnectionState.RETRYING, "교사 대시보드 연결 끊김 — 재시도 중")
+                if (running && myGen == generation) publishState(ConnectionState.RETRYING, "교사 대시보드 연결 끊김 — 재시도 중")
                 Thread.sleep(5000)
             } finally {
-                LessonOutbox.disconnect()
-                if (activeSocket === socket) activeSocket = null
+                if (myGen == generation) {
+                    LessonOutbox.disconnect()
+                    if (activeSocket === socket) activeSocket = null
+                }
                 runCatching { socket?.close() }
             }
         }

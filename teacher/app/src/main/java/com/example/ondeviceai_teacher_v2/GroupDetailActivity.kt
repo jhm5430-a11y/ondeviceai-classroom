@@ -2,6 +2,7 @@ package com.example.ondeviceai_teacher_v2
 
 import android.graphics.Color
 import android.os.Bundle
+import kr.ondevice.classroom.DeviceSettings
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -16,11 +17,6 @@ class GroupDetailActivity : AppCompatActivity() {
     companion object {
         /** 🔊 모둠별 마지막 전송 음량 % (2026-10-13) — 화면 재진입 시 슬라이더 시작값. 앱 재시작이면 100 */
         private val lastVolumePct = HashMap<String, Int>()
-    }
-
-    override fun attachBaseContext(newBase: android.content.Context) {
-        super.attachBaseContext(newBase)
-        PhoneFit.overrideConfig(newBase)?.let { applyOverrideConfiguration(it) }
     }
 
     private lateinit var groupId: String
@@ -64,18 +60,8 @@ class GroupDetailActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_group_detail)
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-            window.setDecorFitsSystemWindows(false)
-            window.insetsController?.apply {
-                hide(android.view.WindowInsets.Type.statusBars() or android.view.WindowInsets.Type.navigationBars())
-                systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            }
-        } else {
-            @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility = android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-                android.view.View.SYSTEM_UI_FLAG_FULLSCREEN or android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-                android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-        }
+        DeviceSettings.fitWindow(this)
+        DeviceSettings.showDashboard(this, DeviceSettings.read(this).desktop)
         groupId = intent.getStringExtra("groupId") ?: "G1"
         findViewById<TextView>(R.id.tvDetailTitle).setOnClickListener { finish() }
         // 발화비율 도넛 데이터 토글 (최근 창 ↔ 누적) — 우측 상단 칩 탭 (2026-08-26)

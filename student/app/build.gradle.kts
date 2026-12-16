@@ -3,25 +3,25 @@ plugins {
 }
 
 android {
-    sourceSets.getByName("main").assets.srcDir(rootProject.file("../third_party"))
+    sourceSets.getByName("main").apply {
+        assets.srcDir(rootProject.file("../third_party"))
+        kotlin.srcDir(rootProject.file("../common/src/main/kotlin"))
+    }
 
     namespace = "com.example.ondeviceai_v5"
     compileSdk = 37
 
     defaultConfig {
-        // ★CAM++ 실험판 — applicationId만 분리해 기존 v5와 나란히 설치(코드 namespace는 동일 유지).
-        //  기존 v5(안전판)는 그대로 두고 이 앱으로 화자분리만 독립 테스트. (2026-10-06)
-        applicationId = "com.example.ondeviceai_v5cam"
+        applicationId = "kr.ondevice.classroom.student"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.0-multi"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // sherpa-onnx 수동 통합 .so는 arm64-v8a만 포함 (Z Flip5 / Tab S10 FE+ 모두 arm64)
         ndk {
-            abiFilters += "arm64-v8a"
+            abiFilters += listOf("arm64-v8a", "x86_64")
         }
     }
 

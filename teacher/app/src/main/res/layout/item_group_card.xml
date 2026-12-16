@@ -11,7 +11,8 @@
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:background="@drawable/bg_card"
-        android:padding="10dp">
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="7dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -116,8 +117,8 @@
             android:textColor="#2E7D32"
             android:textSize="28sp"
             android:textStyle="bold"
-            android:paddingTop="4dp"
-            android:paddingBottom="4dp" />
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp" />
 
         <!-- 감지 사유 칩 컨테이너 — 레벨>0 기능 전부를 코드가 칩으로 채움(개수별 크기 조절·개별 신호등색).
              칩 배경/색은 코드에서 부여하므로 컨테이너 자체는 투명 (2026-08-26 다중 개입 표시) -->

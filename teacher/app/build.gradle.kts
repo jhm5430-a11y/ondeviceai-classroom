@@ -3,19 +3,22 @@ plugins {
 }
 
 android {
-    sourceSets.getByName("main").assets.srcDir(rootProject.file("../third_party"))
+    sourceSets.getByName("main").apply {
+        assets.srcDir(rootProject.file("../third_party"))
+        kotlin.srcDir(rootProject.file("../common/src/main/kotlin"))
+    }
 
     namespace = "com.example.ondeviceai_teacher_v2"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.example.ondeviceai_teacher_v2"
+        applicationId = "kr.ondevice.classroom.teacher"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.0-multi"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        ndk { abiFilters += "arm64-v8a" }
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 
     buildTypes {

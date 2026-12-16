@@ -9,7 +9,6 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.util.Log
-import java.io.FileOutputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
@@ -118,12 +117,13 @@ class GoogleSttHelper(private val ctx: Context, private val mainExecutor: Execut
         val t0 = System.currentTimeMillis()
 
         mainExecutor.execute {
+            var pipe: Array<ParcelFileDescriptor>? = null
             try {
                 // 인스턴스 재사용(워밍업 유지). 매 발화 destroy+재생성하면 온디바이스 서비스가 끊겨
                 // ERROR_SERVER_DISCONNECTED(11)/NO_MATCH(7)로 전사 전멸함(실측). 재생성은 하드에러 때만(onError).
                 val sr = recognizer
                     ?: SpeechRecognizer.createOnDeviceSpeechRecognizer(ctx).also { recognizer = it }
-                val pipe = ParcelFileDescriptor.createPipe()
+                pipe = ParcelFileDescriptor.createPipe()
                 val readSide = pipe[0]; val writeSide = pipe[1]
                 sr.setRecognitionListener(object : RecognitionListener {
                     override fun onResults(b: Bundle) {
@@ -165,7 +165,7 @@ class GoogleSttHelper(private val ctx: Context, private val mainExecutor: Execut
                 // 별도 스레드로 PCM16 스트리밍 주입 후 close(EOF) → 인식기 최종 결과 트리거
                 thread {
                     runCatching {
-                        FileOutputStream(writeSide.fileDescriptor).use { os ->
+                        ParcelFileDescriptor.AutoCloseOutputStream(writeSide).use { os ->
                             val buf = ByteArray(8192); var bi = 0
                             for (s in audio) {
                                 val v = (s.coerceIn(-1f, 1f) * 32767f).toInt()
@@ -181,7 +181,10 @@ class GoogleSttHelper(private val ctx: Context, private val mainExecutor: Execut
                 }
                 sr.startListening(intent)
             } catch (e: Exception) {
-                Log.e(TAG, "startListening 실패: $e"); latch.countDown()
+                pipe?.forEach { runCatching { it.close() } }
+                err.set(SpeechRecognizer.ERROR_CLIENT)
+                Log.e(TAG, "startListening 실패: $e")
+                latch.countDown()
             }
         }
 
@@ -191,6 +194,13 @@ class GoogleSttHelper(private val ctx: Context, private val mainExecutor: Execut
             // 타임아웃 → 멈춘 인스턴스 완전 폐기(다음 호출이 새로 생성). cancel만으론 열화 누적.
             mainExecutor.execute { runCatching { recognizer?.destroy() }; recognizer = null; justRecreated = true }
             Log.w(TAG, "전사 타임아웃 (${timeoutSec}s) — recognizer 재생성 예약")
+        }
+        // A rejected audio source or unavailable language requires local decoding.
+        // A valid silence/no-match response remains empty.
+        val code = err.get()
+        if (!done || (code != 0 && code != SpeechRecognizer.ERROR_NO_MATCH &&
+                    code != SpeechRecognizer.ERROR_SPEECH_TIMEOUT)) {
+            throw IllegalStateException("기기 내 음성 인식 실패 ($code, timeout=${!done})")
         }
         val elapsed = System.currentTimeMillis() - t0
         val dur = audio.size / sampleRate.toFloat()
